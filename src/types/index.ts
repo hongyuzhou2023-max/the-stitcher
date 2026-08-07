@@ -63,7 +63,19 @@ export type ModeE = {
   tight: boolean
 }
 
-export type PageMode = ModeA | ModeB | ModeC | ModeD | ModeE
+/**
+ * 壁纸竖幅：3:4 画布（普通笔记）内左右并排 1:3 / 1:4 竖条。
+ * 1:3 最多 2 张，1:4 最多 3 张。
+ */
+export type ModeF = {
+  type: 'F'
+  stripRatio: '1:3' | '1:4'
+  count: 1 | 2 | 3
+  gap: number
+  tight: boolean
+}
+
+export type PageMode = ModeA | ModeB | ModeC | ModeD | ModeE | ModeF
 
 export type Page = {
   id: string
@@ -208,8 +220,32 @@ export function defaultModeE(): ModeE {
   }
 }
 
-/** 壁纸横幅模式条间距滑杆上限（%）；默认 10%，故上限放宽到 20% */
+export function defaultModeF(): ModeF {
+  return {
+    type: 'F',
+    stripRatio: '1:3',
+    count: 2,
+    gap: 0.04,
+    tight: false,
+  }
+}
+
+/** 壁纸横幅 / 竖幅条间距滑杆上限（%） */
 export const WALLPAPER_GAP_MAX_PCT = 20
+
+/** 壁纸竖幅：按竖条比例限制张数 */
+export function maxCountForModeF(stripRatio: ModeF['stripRatio']): 2 | 3 {
+  return stripRatio === '1:3' ? 2 : 3
+}
+
+export function clampModeFCount(
+  stripRatio: ModeF['stripRatio'],
+  count: number,
+): 1 | 2 | 3 {
+  const max = maxCountForModeF(stripRatio)
+  const n = Math.max(1, Math.min(max, Math.round(count)))
+  return n as 1 | 2 | 3
+}
 
 export function slotCountForMode(mode: PageMode): number {
   if (mode.type === 'C' || mode.type === 'E') return 1

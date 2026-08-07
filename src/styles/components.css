@@ -666,12 +666,13 @@
   }
 }
 
-/* 第 3 步：四种模式轮流高亮 */
+/* 第 3 步：六种模式轮流高亮 */
 .tut-modes-row {
   display: flex;
-  gap: 10px;
+  gap: 6px;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
 }
 
 .tut-mode-card {
@@ -679,15 +680,15 @@
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  padding: 8px 7px 6px;
+  padding: 6px 5px 5px;
   border-radius: 8px;
   border: 1px solid #2a3340;
   background: #12161c;
-  animation: tut-mode-focus 4.8s ease-in-out infinite;
+  animation: tut-mode-focus 7.2s ease-in-out infinite;
 }
 
 .tut-mode-card b {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -696,14 +697,16 @@
 .tut-mode-card.mB { animation-delay: 1.2s; }
 .tut-mode-card.mC { animation-delay: 2.4s; }
 .tut-mode-card.mD { animation-delay: 3.6s; }
+.tut-mode-card.mE { animation-delay: 4.8s; }
+.tut-mode-card.mF { animation-delay: 6s; }
 
 @keyframes tut-mode-focus {
-  0%, 25%, 100% {
+  0%, 16.6%, 100% {
     border-color: #2a3340;
     transform: none;
     box-shadow: none;
   }
-  8%, 17% {
+  5%, 11% {
     border-color: var(--accent);
     transform: translateY(-4px) scale(1.08);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
@@ -750,6 +753,27 @@
 .tut-mini .strip.thin { height: 15%; }
 .tut-mini .strip.s1 { background: linear-gradient(90deg, #7fa8c0, #40607a); }
 .tut-mini .strip.s2 { background: linear-gradient(90deg, #c8ab84, #8a6f4a); }
+
+.tut-mini.row {
+  flex-direction: row;
+  gap: 3px;
+}
+
+.tut-mini .framed {
+  width: 70%;
+  height: 82%;
+  border-radius: 2px;
+  background: linear-gradient(160deg, #7fa8c0, #40607a);
+}
+
+.tut-mini .vstrip {
+  width: 38%;
+  height: 100%;
+  border-radius: 1px;
+}
+
+.tut-mini .vstrip.v1 { background: linear-gradient(180deg, #7fa8c0, #40607a); }
+.tut-mini .vstrip.v2 { background: linear-gradient(180deg, #c8ab84, #8a6f4a); }
 
 .tut-mini .fill {
   width: 100%;
@@ -1202,6 +1226,21 @@
 .mode-switch-5 button .mode-icon {
   width: 16px;
   height: 20px;
+}
+
+.mode-switch-6 {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+}
+
+.mode-switch-6 button {
+  padding: 4px 0 3px;
+  font-size: 8px;
+}
+
+.mode-switch-6 button .mode-icon {
+  width: 14px;
+  height: 18px;
 }
 
 .bg-color-row {
@@ -1727,6 +1766,11 @@
     padding: 5px 1px 4px;
   }
 
+  .mode-switch-6 button {
+    font-size: 9px;
+    padding: 5px 0 4px;
+  }
+
   .mode-switch button .mode-icon {
     width: 21px;
     height: 27px;
@@ -1735,6 +1779,11 @@
   .mode-switch-5 button .mode-icon {
     width: 17px;
     height: 22px;
+  }
+
+  .mode-switch-6 button .mode-icon {
+    width: 15px;
+    height: 19px;
   }
 
   .field label {

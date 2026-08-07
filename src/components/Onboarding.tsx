@@ -95,7 +95,20 @@ function VisualModes() {
           <i className="strip thin s1" />
           <i className="strip thin s2" />
         </span>
-        <b>9:16</b>
+        <b>横幅</b>
+      </div>
+      <div className="tut-mode-card mE">
+        <span className="tut-mini black">
+          <i className="framed" />
+        </span>
+        <b>加框</b>
+      </div>
+      <div className="tut-mode-card mF">
+        <span className="tut-mini black row">
+          <i className="vstrip v1" />
+          <i className="vstrip v2" />
+        </span>
+        <b>竖幅</b>
       </div>
     </div>
   )

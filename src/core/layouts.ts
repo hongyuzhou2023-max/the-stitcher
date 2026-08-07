@@ -28,8 +28,13 @@ export function resolveDrawSlots(page: Page, layout: LayoutResult): Rect[] {
 }
 
 function aspectForMode(mode: PageMode): { aspectW: number; aspectH: number } {
-  // A/B/D：普通笔记竖屏 3:4
-  if (mode.type === 'A' || mode.type === 'B' || mode.type === 'D') {
+  // A/B/D/F：普通笔记竖屏 3:4
+  if (
+    mode.type === 'A' ||
+    mode.type === 'B' ||
+    mode.type === 'D' ||
+    mode.type === 'F'
+  ) {
     return { aspectW: 3, aspectH: 4 }
   }
   // E：竖图加框
@@ -139,6 +144,35 @@ function layoutStrips(
   }))
 }
 
+/**
+ * 3:4 画布内左右并排固定比例竖条（1:3 / 1:4）。
+ * stripAspect = 条带宽/高；超出宽度时等比缩小以保比例。
+ */
+function layoutVerticalStrips(
+  count: number,
+  gapNorm: number,
+  stripAspect: number,
+  canvasAspect: number,
+): Rect[] {
+  const stripH = 1
+  const stripW = (stripH * stripAspect) / canvasAspect
+  const totalW = count * stripW + (count - 1) * gapNorm
+  let scale = 1
+  if (totalW > 1) scale = 1 / totalW
+  const w = stripW * scale
+  const h = stripH * scale
+  const g = gapNorm * scale
+  const startX = Math.max(0, (1 - (count * w + (count - 1) * g)) / 2)
+  const startY = Math.max(0, (1 - h) / 2)
+
+  return Array.from({ length: count }, (_, i) => ({
+    x: startX + i * (w + g),
+    y: startY,
+    w,
+    h,
+  }))
+}
+
 function layoutFull(): Rect[] {
   return [{ x: 0, y: 0, w: 1, h: 1 }]
 }
@@ -196,6 +230,21 @@ export function computeLayout(
       aspectH,
       background,
       slots: layoutFramed(mode),
+    }
+  }
+  if (mode.type === 'F') {
+    const gap = mode.tight ? 0 : mode.gap
+    const stripAspect = mode.stripRatio === '1:3' ? 1 / 3 : 1 / 4
+    return {
+      aspectW,
+      aspectH,
+      background,
+      slots: layoutVerticalStrips(
+        mode.count,
+        gap,
+        stripAspect,
+        aspectW / aspectH,
+      ),
     }
   }
   return {

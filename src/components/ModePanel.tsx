@@ -6,17 +6,21 @@ import {
   defaultModeA,
   defaultModeB,
   defaultModeC,
+  clampModeFCount,
   defaultModeD,
   defaultModeE,
+  defaultModeF,
   FRAME_SCALE_DEFAULT,
   FRAME_SCALE_MAX,
   FRAME_SCALE_MIN,
+  maxCountForModeF,
   SHADOW_DEFAULT,
   type ModeA,
   type ModeB,
   type ModeC,
   type ModeD,
   type ModeE,
+  type ModeF,
   type TemplateA,
   WALLPAPER_GAP_MAX_PCT,
 } from '../types'
@@ -123,7 +127,7 @@ function ActionIcon({ kind }: { kind: ActionIconKind }) {
   }
 }
 
-function ModeIcon({ kind }: { kind: 'A' | 'B' | 'C' | 'D' | 'E' }) {
+function ModeIcon({ kind }: { kind: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' }) {
   if (kind === 'A') {
     return (
       <svg className="mode-icon" viewBox="0 0 24 30" aria-hidden>
@@ -155,6 +159,15 @@ function ModeIcon({ kind }: { kind: 'A' | 'B' | 'C' | 'D' | 'E' }) {
       <svg className="mode-icon" viewBox="0 0 24 30" aria-hidden>
         <rect x="1" y="1" width="22" height="28" rx="2" fill="#111" stroke="#3a3a3a" strokeWidth="0.5" />
         <rect x="5" y="4" width="14" height="22" rx="1.5" fill="#8fa8b8" />
+      </svg>
+    )
+  }
+  if (kind === 'F') {
+    return (
+      <svg className="mode-icon" viewBox="0 0 24 30" aria-hidden>
+        <rect x="1" y="1" width="22" height="28" rx="2" fill="#000" stroke="#3a3a3a" strokeWidth="0.5" />
+        <rect x="4" y="3" width="7" height="24" rx="0.8" fill="#8fa8b8" />
+        <rect x="13" y="3" width="7" height="24" rx="0.8" fill="#6e8899" />
       </svg>
     )
   }
@@ -211,12 +224,13 @@ export function ModePanel() {
     )
   }, [page, assets, exportSize])
 
-  const setType = (type: 'A' | 'B' | 'C' | 'D' | 'E') => {
+  const setType = (type: 'A' | 'B' | 'C' | 'D' | 'E' | 'F') => {
     if (type === 'A') updateMode(defaultModeA())
     else if (type === 'B') updateMode(defaultModeB())
     else if (type === 'C') updateMode(defaultModeC())
     else if (type === 'D') updateMode(defaultModeD())
-    else updateMode(defaultModeE())
+    else if (type === 'E') updateMode(defaultModeE())
+    else updateMode(defaultModeF())
   }
 
   const onUndo = () => {
@@ -416,7 +430,7 @@ export function ModePanel() {
       )}
 
       <p className="section-title">{t('modeTitle')}</p>
-      <div className="mode-switch mode-switch-5">
+      <div className="mode-switch mode-switch-6">
         {(
           [
             ['A', 'modeA'],
@@ -424,6 +438,7 @@ export function ModePanel() {
             ['C', 'modeC'],
             ['D', 'modeD'],
             ['E', 'modeE'],
+            ['F', 'modeF'],
           ] as const
         ).map(([type, key]) => (
           <button
@@ -431,7 +446,15 @@ export function ModePanel() {
             type="button"
             className={mode.type === type ? 'active' : ''}
             onClick={() => setType(type)}
-            title={type === 'E' ? t('modeEHint') : undefined}
+            title={
+              type === 'D'
+                ? t('modeDHint')
+                : type === 'E'
+                  ? t('modeEHint')
+                  : type === 'F'
+                    ? t('modeFHint')
+                    : undefined
+            }
           >
             <ModeIcon kind={type} />
             <span>{t(key)}</span>
@@ -448,6 +471,7 @@ export function ModePanel() {
       )}
       {mode.type === 'C' && <ModeCControls mode={mode} onChange={updateMode} />}
       {mode.type === 'E' && <ModeEControls mode={mode} onChange={updateMode} />}
+      {mode.type === 'F' && <ModeFControls mode={mode} onChange={updateMode} />}
 
       <BackgroundColorRow
         color={page.backgroundColor}
@@ -781,6 +805,89 @@ function ModeEControls({
           value={mode.margin * 100}
           onChange={(e) =>
             onChange({ ...mode, margin: Number(e.target.value) / 100 })
+          }
+        />
+      </div>
+      <label className="toggle">
+        <input
+          type="checkbox"
+          checked={mode.tight}
+          onChange={(e) => onChange({ ...mode, tight: e.target.checked })}
+        />
+        {t('tightJoin')}
+      </label>
+    </div>
+  )
+}
+
+function ModeFControls({
+  mode,
+  onChange,
+}: {
+  mode: ModeF
+  onChange: (m: ModeF) => void
+}) {
+  const t = useT()
+  const maxCount = maxCountForModeF(mode.stripRatio)
+  const counts = ([1, 2, 3] as const).filter((n) => n <= maxCount)
+
+  return (
+    <div className="mode-controls">
+      <div className="field field-inline">
+        <label>{t('stripRatioV')}</label>
+        <div className="seg seg-compact">
+          {(['1:3', '1:4'] as const).map((ratio) => (
+            <button
+              key={ratio}
+              type="button"
+              className={mode.stripRatio === ratio ? 'active' : ''}
+              onClick={() =>
+                onChange({
+                  ...mode,
+                  stripRatio: ratio,
+                  count: clampModeFCount(ratio, mode.count),
+                })
+              }
+            >
+              {ratio}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="field field-inline">
+        <label>{t('stripCountV')}</label>
+        <div className="seg seg-compact">
+          {counts.map((n) => (
+            <button
+              key={n}
+              type="button"
+              className={mode.count === n ? 'active' : ''}
+              onClick={() =>
+                onChange({
+                  ...mode,
+                  count: clampModeFCount(mode.stripRatio, n),
+                })
+              }
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="field">
+        <label>
+          {t('stripGap')} {(mode.tight ? 0 : mode.gap * 100).toFixed(0)}%
+          <span className="field-hint">{t('wallpaperGapHint')}</span>
+        </label>
+        <input
+          type="range"
+          min={0}
+          max={WALLPAPER_GAP_MAX_PCT}
+          step={0.5}
+          disabled={mode.tight}
+          value={mode.gap * 100}
+          onChange={(e) =>
+            onChange({ ...mode, gap: Number(e.target.value) / 100 })
           }
         />
       </div>
