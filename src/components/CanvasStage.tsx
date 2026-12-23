@@ -177,6 +177,11 @@ export function CanvasStage() {
     <div className="canvas-stage" ref={containerRef}>
       <div
         className={free ? 'canvas-frame free-canvas' : 'canvas-frame'}
+        onDoubleClick={free ? () => {
+          if (useAppStore.getState().selectedSlotIndex >= 0 && page.slots.length) {
+            useAppStore.getState().setCropping(true)
+          }
+        } : undefined}
         onDragOver={free ? e => {
           e.preventDefault()
           e.dataTransfer.dropEffect = 'copy'

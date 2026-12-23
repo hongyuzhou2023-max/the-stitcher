@@ -11,6 +11,7 @@ export function resolveExportSize(
   assets: Map<string, Asset>,
   sizePreset: ExportSizePreset = 'original',
 ): { width: number; height: number } {
+  if (page.mode.type === 'H') return { width: layout.aspectW, height: layout.aspectH }
   if (page.mode.type === 'G') return { width: page.mode.width, height: page.mode.height }
   let minWidth = MIN_EXPORT_WIDTH
   const drawSlots = resolveDrawSlots(page, layout)

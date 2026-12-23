@@ -30,7 +30,7 @@ export function useShakeUndo() {
     if (now - lastShake.current < SHAKE_COOLDOWN_MS) return
     lastShake.current = now
     const store = useAppStore.getState()
-    if (!store.canUndo()) return
+    if (store.cropping || !store.canUndo()) return
     if (store.undo()) {
       store.showToast(t(store.locale, 'undone'))
     }

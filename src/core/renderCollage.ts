@@ -43,6 +43,8 @@ export function visibleTasks(
 // 按实际绘制尺寸申请位图，保留裁切、旋转及放大的取景所需像素。
 export function requiredEdge({ slot, rect, asset }: Task, w: number, h: number) {
   const crop = slot.free ? slot.free.crop : slot.transform
+  const src = slot.free?.sourceRect
+  if (src) return Math.max(rect.w * w / src.w, rect.h * h / src.h)
   if (!crop) return Math.max(rect.w * w, rect.h * h)
   const box = rotatedAabb(asset.width, asset.height, crop.rotation)
   return Math.max(asset.width, asset.height) * Math.max(rect.w * w / box.w, rect.h * h / box.h) * crop.scale
@@ -75,7 +77,11 @@ function paintLayer(
     ctx.translate(-offsetX * w, -offsetY * h)
     if (slot.shadow) drawSlotShadow(ctx, rect, slot.shadow, w, h)
   }
-  if (crop) {
+  const src = slot.free?.sourceRect
+  if (src) {
+    ctx.drawImage(bitmap, src.x * bitmap.width, src.y * bitmap.height,
+      src.w * bitmap.width, src.h * bitmap.height, rect.x * w, rect.y * h, rect.w * w, rect.h * h)
+  } else if (crop) {
     // 始终使用原图比例做取景计算，避免缩略图取整造成位置漂移。
     drawCoverImage(ctx, {
       width: asset.width, height: asset.height,

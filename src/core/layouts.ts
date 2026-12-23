@@ -2,6 +2,7 @@ import { freeRect } from './freeform'
 import type { LayoutResult, Page, PageMode, Rect } from '../types'
 import {
   defaultBackgroundForMode,
+  INSTAGRAM_HEIGHTS,
   FRAME_SCALE_DEFAULT,
   FRAME_SCALE_MAX,
   FRAME_SCALE_MIN,
@@ -14,7 +15,7 @@ import {
 export function resolveDrawSlots(page: Page, layout: LayoutResult): Rect[] {
   const mode = page.mode
   if (mode.type === 'G') return page.slots.map((s) => freeRect(mode, s))
-  if (page.mode.type !== 'A') return layout.slots
+  if (mode.type !== 'A' && mode.type !== 'H') return layout.slots
   return layout.slots.map((cell, i) => {
     const raw = page.slots[i]?.frameScale ?? FRAME_SCALE_DEFAULT
     const scale = Math.min(FRAME_SCALE_MAX, Math.max(FRAME_SCALE_MIN, raw))
@@ -31,6 +32,7 @@ export function resolveDrawSlots(page: Page, layout: LayoutResult): Rect[] {
 }
 
 function aspectForMode(mode: PageMode): { aspectW: number; aspectH: number } {
+  if (mode.type === 'H') return { aspectW: 1080, aspectH: INSTAGRAM_HEIGHTS[mode.ratio] }
   if (mode.type === 'G') return { aspectW: mode.width, aspectH: mode.height }
   // A/B/D/F：普通笔记竖屏 3:4
   if (
@@ -65,7 +67,7 @@ function aspectForMode(mode: PageMode): { aspectW: number; aspectH: number } {
   return { aspectW: w, aspectH: h }
 }
 
-function layoutA(mode: Extract<PageMode, { type: 'A' }>): Rect[] {
+function layoutA(mode: Extract<PageMode, { type: 'A' | 'H' }>): Rect[] {
   const count = mode.count
   const margin = mode.tight ? 0 : mode.margin
   const gap = mode.tight ? 0 : margin
@@ -198,7 +200,7 @@ export function computeLayout(
     backgroundColor?.trim() || defaultBackgroundForMode(mode)
 
   if (mode.type === 'G') return { aspectW, aspectH, background, slots: [] }
-  if (mode.type === 'A') {
+  if (mode.type === 'A' || mode.type === 'H') {
     return {
       aspectW,
       aspectH,

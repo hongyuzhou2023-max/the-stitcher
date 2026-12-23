@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { CropDialog } from './CropDialog'
 import { PageTabs } from './PageTabs'
 import { LibraryPanel } from './LibraryPanel'
 import { CanvasStage } from './CanvasStage'
@@ -81,6 +82,7 @@ export function AppShell() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (useAppStore.getState().cropping) return
       const mod = e.metaKey || e.ctrlKey
       if (!mod || (e.key !== 'z' && e.key !== 'Z')) return
       if (e.shiftKey) return
@@ -163,6 +165,7 @@ export function AppShell() {
       </div>
       <BottomSheets />
       <ExportDialog />
+      <CropDialog />
       <Onboarding />
       <AboutMeDialog />
       {toast && <div className="toast">{toast.message}</div>}

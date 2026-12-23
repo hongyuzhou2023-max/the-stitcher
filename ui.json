@@ -1,0 +1,6 @@
+{
+  "desktop": { "font": "system", "size": 15, "tracking": 0, "title": 26, "titleSpacing": 0.18, "radius": 13 },
+  "phone": { "font": "system", "size": 13, "tracking": 0, "title": 18, "titleSpacing": 0.18, "radius": 13 },
+  "dark": { "background": "#0b0d14", "panel": "#181c2a", "stage": "#0d1017", "text": "#e7eaf3", "muted": "#aeb6c9", "accent": "#6e9bb0" },
+  "light": { "background": "#edf3f5", "panel": "#ffffff", "stage": "#e2ecef", "text": "#1f2f38", "muted": "#597481", "accent": "#5b93a8" }
+}

@@ -116,9 +116,9 @@
 .mode-panel .seg.format-row button { padding: 0 1px; min-width: 0; }
 .mode-panel input[type=range] { margin: 0; }
 .mode-panel .field label, .section-title { color: var(--text-muted); }
-.mode-switch-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.mode-switch-6 button { min-width: 0; }
-.mode-switch-6 button span { overflow-wrap: anywhere; }
+.mode-switch-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.mode-switch-7 button { min-width: 0; }
+.mode-switch-7 button span { overflow-wrap: anywhere; }
 .mode-panel .action-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .action-grid .btn-action span { white-space: normal; text-wrap: balance; }
 .mode-panel .field input[type=range] { min-width: 0; }
@@ -126,8 +126,8 @@
 .mode-controls .row input[type=number] { width: 100%; }
 
 @media (min-width: 1024px) {
-  .mode-switch-6 button { font-size: 10px; }
-  .mode-switch-6 button .mode-icon { width: 17px; height: 21px; }
+  .mode-switch-7 button { font-size: 9.5px; padding: 5px 0; }
+  .mode-switch-7 button .mode-icon { width: 17px; height: 21px; }
   .free-size input[type=number], .free-layers select { min-height: 30px; }
   .free-size button { width: 30px; height: 30px; }
   .mode-panel .seg-compact:not(.format-row) button { font-size: 12px; padding: 0 8px; }
@@ -146,7 +146,7 @@
 @media (min-width: 1024px) and (max-height: 820px) {
   .mode-panel { gap: 3px; padding: 6px 10px; }
   .mode-panel .seg-compact button { min-height: 25px; }
-  .mode-switch-6 button { padding: 3px 0; }
+  .mode-switch-7 button { padding: 3px 0; }
   .mode-controls { gap: 4px; }
   .action-grid .btn-action { min-height: 36px; padding-block: 3px; }
   .field { gap: 3px; }
@@ -176,8 +176,9 @@
   .free-handle svg { width: 28px; height: 28px; }
   .free-mode-btn, .mode-panel .action-grid button, .mode-panel .seg-compact button,
   .mode-panel .mode-switch button, .bg-color-picker-wrap { min-height: 44px; min-width: 44px; }
-  .mode-switch-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-  .mode-switch-6 button { flex-direction: row; font-size: 11px; }
+  .mode-switch-7 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .mode-switch-7 button { font-size: 11px; }
+  .mode-switch-7 button:last-child { grid-column: span 2; flex-direction: row; }
   .mode-panel .free-size input[type=number], .free-layers select { font-size: 16px; }
   .mode-panel .field input[type=range], .about-me-link { min-height: 44px; }
   .bg-color-picker-wrap input[type=color] { width: 44px; height: 44px; padding: 9px 5px; }
@@ -256,4 +257,17 @@
   .free-handle[data-handle="scale"] { bottom: -6px; }
   .free-handle { right: -6px; }
   .mode-panel .field .seg:not(.bg-color-seg) button { padding-inline: 6px; }
+}
+
+.mode-switch-7 { gap: 3px; }
+.ig-presets { flex-wrap: nowrap; }
+.ig-presets button { flex: 1; padding-inline: 4px; }
+.mode-panel .ig-size { color: var(--accent-hover); }
+.mode-panel .free-layers .seg-compact button { padding-inline: 1px; }
+@media (min-width: 1024px) {
+  .mode-switch-7 button span { white-space: nowrap; }
+  .app-body { grid-template-columns: clamp(196px, 18vw, 240px) minmax(0, 1fr) clamp(344px, 25vw, 380px); }
+}
+@media (max-width: 360px) {
+  .mode-panel .free-layers .seg-compact button { font-size: 11px; }
 }

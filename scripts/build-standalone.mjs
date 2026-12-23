@@ -14,7 +14,8 @@ const cssInjectPlugin = {
   name: 'css-inject',
   setup(build) {
     build.onLoad({ filter: /\.css$/ }, async (args) => {
-      const css = await fs.promises.readFile(args.path, 'utf8')
+      const css = (await fs.promises.readFile(args.path, 'utf8'))
+        .replace(/font-size:\s*([\d.]+)px/g, 'font-size: calc($1px * var(--ui-scale, 1))')
       return {
         contents: `
           (() => {

@@ -10,6 +10,9 @@ import {
   defaultModeD,
   defaultModeE,
   defaultModeF,
+  defaultModeH,
+  INSTAGRAM_HEIGHTS,
+  type ModeH,
   FRAME_SCALE_DEFAULT,
   FRAME_SCALE_MAX,
   FRAME_SCALE_MIN,
@@ -129,7 +132,18 @@ function ActionIcon({ kind }: { kind: ActionIconKind }) {
   }
 }
 
-function ModeIcon({ kind }: { kind: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' }) {
+type TemplateKind = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'H'
+
+function ModeIcon({ kind }: { kind: TemplateKind }) {
+  if (kind === 'H') {
+    return (
+      <svg className="mode-icon" viewBox="0 0 24 30" aria-hidden fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="2" y="5" width="20" height="20" rx="6" />
+        <circle cx="12" cy="15" r="4.5" />
+        <circle cx="18" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
+      </svg>
+    )
+  }
   if (kind === 'A') {
     return (
       <svg className="mode-icon" viewBox="0 0 24 30" aria-hidden>
@@ -215,7 +229,9 @@ export function ModePanel() {
   const enterFree = () => {
     if (free) return
     const layout = computeLayout(mode)
-    updateMode(freeCanvas(layout.aspectW / layout.aspectH))
+    updateMode(mode.type === 'H'
+      ? { type: 'G', width: layout.aspectW, height: layout.aspectH }
+      : freeCanvas(layout.aspectW / layout.aspectH))
   }
   const slot = page.slots[selectedSlotIndex]
   const rotation = slot?.transform.rotation ?? 0
@@ -232,7 +248,7 @@ export function ModePanel() {
     )
   }, [page, assets, exportSize])
 
-  const setType = (type: 'A' | 'B' | 'C' | 'D' | 'E' | 'F') => {
+  const setType = (type: TemplateKind) => {
     if (type === mode.type) return
     if (free && page.slots.length && !window.confirm(t('leaveFree'))) return
     if (type === 'A') updateMode(defaultModeA())
@@ -240,7 +256,13 @@ export function ModePanel() {
     else if (type === 'C') updateMode(defaultModeC())
     else if (type === 'D') updateMode(defaultModeD())
     else if (type === 'E') updateMode(defaultModeE())
-    else updateMode(defaultModeF())
+    else if (type === 'H') {
+      const count = Math.max(1, Math.min(4, page.slots.filter(s => s.assetId).length)) as ModeH['count']
+      const keepLayout = mode.type === 'A' && page.slots.every(s => s.assetId)
+      updateMode(keepLayout
+        ? { ...mode, type: 'H', ratio: '4:5' }
+        : { ...defaultModeH(), count })
+    } else updateMode(defaultModeF())
   }
 
   const onUndo = () => {
@@ -404,7 +426,14 @@ export function ModePanel() {
         </button>
       </div>
 
-      {free ? <CanvasDimensions mode={mode} key={page.id} /> : (
+      {free ? <CanvasDimensions mode={mode} key={page.id} /> : mode.type === 'H' ? (
+        <div className="seg seg-compact ig-presets" aria-label="Instagram">
+          {(Object.keys(INSTAGRAM_HEIGHTS) as ModeH['ratio'][]).map(ratio => (
+            <button type="button" key={ratio} className={mode.ratio === ratio ? 'active' : ''}
+              onClick={() => updateMode({ ...mode, ratio })}>{ratio}</button>
+          ))}
+        </div>
+      ) : (
         <div className="seg seg-compact format-row">
           <button
             type="button"
@@ -429,7 +458,10 @@ export function ModePanel() {
           </button>
         </div>
       )}
-      {!free && exportEstimate && (
+      {mode.type === 'H' && (
+        <p className="muted export-estimate ig-size">Instagram · 1080 × {INSTAGRAM_HEIGHTS[mode.ratio]} px</p>
+      )}
+      {!free && mode.type !== 'H' && exportEstimate && (
         <p
           className="muted export-estimate"
           title={t('exportEstimateTip')}
@@ -452,7 +484,7 @@ export function ModePanel() {
           {t('modeG')}
         </button>
       </div>
-      <div className="mode-switch mode-switch-6">
+      <div className="mode-switch mode-switch-7">
         {(
           [
             ['A', 'modeA'],
@@ -461,6 +493,7 @@ export function ModePanel() {
             ['D', 'modeD'],
             ['E', 'modeE'],
             ['F', 'modeF'],
+            ['H', 'modeH'],
           ] as const
         ).map(([type, key]) => (
           <button
@@ -469,6 +502,7 @@ export function ModePanel() {
             className={mode.type === type ? 'active' : ''}
             onClick={() => setType(type)}
             title={
+              type === 'H' ? 'Instagram' : type === 'C' ? t('xhsFullscreen') :
               type === 'D'
                 ? t('modeDHint')
                 : type === 'E'
@@ -484,7 +518,7 @@ export function ModePanel() {
         ))}
       </div>
 
-      {mode.type === 'A' && <ModeAControls mode={mode} onChange={updateMode} />}
+      {(mode.type === 'A' || mode.type === 'H') && <ModeAControls mode={mode} onChange={updateMode} />}
       {mode.type === 'B' && (
         <ModeBControls mode={mode} onChange={updateMode} wallpaper={false} />
       )}
@@ -507,7 +541,7 @@ export function ModePanel() {
           {t('currentSlot')} #{selectedSlotIndex + 1}
         </p>
       )}
-      {mode.type === 'A' && slot && (
+      {(mode.type === 'A' || mode.type === 'H') && slot && (
         <div className="field">
           <label>
             {t('frameSize')}{' '}
@@ -633,7 +667,7 @@ export function ModePanel() {
       )}
 
       {free && slot?.assetId && (
-        <p className="muted free-tip">{t(slot.free?.crop ? 'cropHint' : 'freeHint')}</p>
+        <p className="muted free-tip">{t(slot.free?.crop || slot.free?.sourceRect ? 'cropHint' : 'freeHint')}</p>
       )}
 
       <div className="panel-footer">
@@ -657,8 +691,8 @@ function ModeAControls({
   mode,
   onChange,
 }: {
-  mode: ModeA
-  onChange: (m: ModeA) => void
+  mode: ModeA | ModeH
+  onChange: (m: ModeA | ModeH) => void
 }) {
   const t = useT()
   return (
@@ -1001,7 +1035,8 @@ function ModeCControls({
       <div className="field">
         <label>
           {t('canvasRatio')}
-          <span className="field-hint">{t('fullscreenRatioHint')}</span>
+          <span className="field-hint">{t('xhsFullscreen')}</span>
+          {mode.ratio === '9:19.5' && <span className="field-hint">{t('fullscreenRatioHint')}</span>}
         </label>
         <div className="seg seg-compact">
           <button

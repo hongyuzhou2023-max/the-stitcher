@@ -12,8 +12,11 @@ import {
   type Page,
   type PageMode,
   type Slot,
+  type Rect,
   type Transform,
 } from '../types'
+import { studioPreview } from '../utils/platform'
+import { cropLayer } from '../core/crop'
 import { arrangeLayers, detachSlots, newLayer, type Point } from '../core/freeform'
 import { computeLayout, resolveDrawSlots } from '../core/layouts'
 import { t } from '../i18n/messages'
@@ -195,6 +198,9 @@ type AppState = {
   placeAsset: (assetId: string, preferSlot?: number) => void
   placeAssets: (assetIds: string[], at?: Point) => void
   moveLayer: (to: number) => void
+  cropping: boolean
+  setCropping: (open: boolean) => void
+  applyCrop: (rect: Rect) => void
   restoreLayer: () => void
   arrangePage: () => void
   updateSlotTransform: (slotIndex: number, transform: Partial<Transform>) => void
@@ -254,6 +260,7 @@ function normalizeExportSize(v: unknown): ExportSizePreset {
 }
 
 function queuePersist(get: () => AppState) {
+  if (studioPreview) return
   if (!get().hydrated) return
   schedulePersist(async () => {
     const s = get()
@@ -507,7 +514,10 @@ export const useAppStore = create<AppState>((set, get) => ({
               transform: slot.free?.crop ?? freshTransform(),
             }))
           : page.slots
-        next = { ...page, mode, slots: syncSlots(old, slotCountForMode(mode)) }
+        const usable = mode.type === 'H' && page.mode.type !== 'H'
+          ? old.filter(slot => slot.assetId)
+          : old
+        next = { ...page, mode, slots: syncSlots(usable, slotCountForMode(mode)) }
       }
       return { pages: s.pages.map(p => p === page ? next : p), selectedSlotIndex }
     })
@@ -683,6 +693,20 @@ export const useAppStore = create<AppState>((set, get) => ({
     queuePersist(get)
   },
 
+  cropping: false,
+  setCropping: (cropping) => set({ cropping }),
+  applyCrop: (rect) => {
+    const page = getActivePage()
+    const index = get().selectedSlotIndex
+    const asset = get().assets.find(a => a.id === page?.slots[index]?.assetId)
+    if (!asset || page?.mode.type !== 'G') return
+    withHistory(get, set)
+    const slots = [...page.slots]
+    slots[index] = cropLayer(page.mode, slots[index], asset, rect)
+    set({ pages: get().pages.map(p => p === page ? { ...p, slots } : p), cropping: false, mobileSheet: 'none' })
+    queuePersist(get)
+  },
+
   restoreLayer: () => {
     const page = getActivePage()
     const index = get().selectedSlotIndex
@@ -823,6 +847,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   hydrateFromDisk: async () => {
+    if (studioPreview) {
+      set({ hydrated: true, onboardingDone: true, showOnboarding: false })
+      return
+    }
     let localOnboard = false
     try {
       localOnboard = localStorage.getItem(ONBOARD_KEY) === '1'

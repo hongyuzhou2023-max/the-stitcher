@@ -1,3 +1,6 @@
+export const studioPreview = typeof document !== 'undefined' && window.parent !== window &&
+  Boolean(document.querySelector('meta[name="stitcher-preview"]'))
+
 export function isIOS(): boolean {
   if (typeof navigator === 'undefined') return false
   const ua = navigator.userAgent

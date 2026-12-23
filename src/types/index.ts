@@ -17,7 +17,7 @@ export type Slot = {
   /** 照片底部阴影强度 0～1，0 为关闭 */
   shadow?: number
   /** 自由图层原始宽高比，以及从模板带过来的裁切。位移改为画布内的中心点。 */
-  free?: { aspect: number; crop?: Transform }
+  free?: { aspect: number; crop?: Transform; sourceRect?: Rect }
 }
 
 export const FRAME_SCALE_MIN = 0.4
@@ -79,7 +79,16 @@ export type ModeF = {
 
 /** 自由拼图按用户指定的像素导出，不从最小图层反推尺寸。 */
 export type ModeG = { type: 'G'; width: number; height: number; paper?: string }
-export type PageMode = ModeA | ModeB | ModeC | ModeD | ModeE | ModeF | ModeG
+export const INSTAGRAM_HEIGHTS = { '4:5': 1350, '3:4': 1440, '1:1': 1080, '1.91:1': 566 } as const
+export type ModeH = Omit<ModeA, 'type'> & {
+  type: 'H'
+  ratio: keyof typeof INSTAGRAM_HEIGHTS
+}
+export type PageMode = ModeA | ModeB | ModeC | ModeD | ModeE | ModeF | ModeG | ModeH
+
+export function defaultModeH(): ModeH {
+  return { ...defaultModeA(), type: 'H', ratio: '4:5', count: 1, margin: 0 }
+}
 
 export type Page = {
   id: string
@@ -259,5 +268,5 @@ export function slotCountForMode(mode: PageMode): number {
 
 export function defaultBackgroundForMode(mode: PageMode): string {
   if (mode.type === 'G') return mode.paper ?? '#FFFFFF'
-  return mode.type === 'A' ? '#FFFFFF' : '#000000'
+  return mode.type === 'A' || mode.type === 'H' ? '#FFFFFF' : '#000000'
 }

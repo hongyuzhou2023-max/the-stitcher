@@ -76,6 +76,8 @@ export function LayerControls({ slots }: { slots: Slot[] }) {
           </select>
         </div>
         <div className="seg seg-compact">
+          <button type="button" disabled={index < 0} className="crop-layer"
+            onClick={() => useAppStore.getState().setCropping(true)}>{t('crop')}</button>
           <button type="button" disabled={index < 0 || index === slots.length - 1}
             onClick={() => move(index + 1)}>↑ {t('layerUp')}</button>
           <button type="button" disabled={index <= 0}
