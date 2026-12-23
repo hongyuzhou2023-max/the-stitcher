@@ -16,6 +16,8 @@ export type Slot = {
   frameScale?: number
   /** 照片底部阴影强度 0～1，0 为关闭 */
   shadow?: number
+  /** 自由图层原始宽高比，以及从模板带过来的裁切。位移改为画布内的中心点。 */
+  free?: { aspect: number; crop?: Transform }
 }
 
 export const FRAME_SCALE_MIN = 0.4
@@ -75,7 +77,9 @@ export type ModeF = {
   tight: boolean
 }
 
-export type PageMode = ModeA | ModeB | ModeC | ModeD | ModeE | ModeF
+/** 自由拼图按用户指定的像素导出，不从最小图层反推尺寸。 */
+export type ModeG = { type: 'G'; width: number; height: number; paper?: string }
+export type PageMode = ModeA | ModeB | ModeC | ModeD | ModeE | ModeF | ModeG
 
 export type Page = {
   id: string
@@ -95,7 +99,7 @@ export type Asset = {
   height: number
   thumb: ImageBitmap
   thumbUrl: string
-  preview: ImageBitmap
+  thumbBlob: Blob
 }
 
 export type Rect = {
@@ -249,9 +253,11 @@ export function clampModeFCount(
 
 export function slotCountForMode(mode: PageMode): number {
   if (mode.type === 'C' || mode.type === 'E') return 1
+  if (mode.type === 'G') return 0
   return mode.count
 }
 
 export function defaultBackgroundForMode(mode: PageMode): string {
+  if (mode.type === 'G') return mode.paper ?? '#FFFFFF'
   return mode.type === 'A' ? '#FFFFFF' : '#000000'
 }

@@ -25,6 +25,8 @@ import {
   WALLPAPER_GAP_MAX_PCT,
 } from '../types'
 import { runExportActivePage, runExportAllPages } from '../core/exportService'
+import { CanvasDimensions, FreePresets, LayerControls } from './FreeControls'
+import { freeCanvas, MIN_FREE_SCALE } from '../core/freeform'
 import { computeLayout } from '../core/layouts'
 import { pageHasImages, resolveExportSize } from '../core/exportSize'
 import {
@@ -209,6 +211,12 @@ export function ModePanel() {
 
   const page = pages.find((p) => p.id === activePageId)!
   const mode = page.mode
+  const free = mode.type === 'G'
+  const enterFree = () => {
+    if (free) return
+    const layout = computeLayout(mode)
+    updateMode(freeCanvas(layout.aspectW / layout.aspectH))
+  }
   const slot = page.slots[selectedSlotIndex]
   const rotation = slot?.transform.rotation ?? 0
 
@@ -225,6 +233,8 @@ export function ModePanel() {
   }, [page, assets, exportSize])
 
   const setType = (type: 'A' | 'B' | 'C' | 'D' | 'E' | 'F') => {
+    if (type === mode.type) return
+    if (free && page.slots.length && !window.confirm(t('leaveFree'))) return
     if (type === 'A') updateMode(defaultModeA())
     else if (type === 'B') updateMode(defaultModeB())
     else if (type === 'C') updateMode(defaultModeC())
@@ -308,6 +318,7 @@ export function ModePanel() {
           className="btn btn-action"
           disabled={!slot?.assetId}
           onClick={() => {
+            if (free) return useAppStore.getState().restoreLayer()
             pushHistory()
             updateSlotTransform(selectedSlotIndex, {
               scale: 1,
@@ -318,7 +329,7 @@ export function ModePanel() {
           }}
         >
           <ActionIcon kind="reset" />
-          <span>{t('resetView')}</span>
+          <span>{t(free ? 'restorePhoto' : 'resetView')}</span>
         </button>
         <button
           type="button"
@@ -393,31 +404,32 @@ export function ModePanel() {
         </button>
       </div>
 
-      <div className="seg seg-compact format-row">
-        <button
-          type="button"
-          className={exportSize === '4k' ? 'active' : ''}
-          onClick={() => setExportSize('4k')}
-        >
-          {t('size4k')}
-        </button>
-        <button
-          type="button"
-          className={exportSize === '2k' ? 'active' : ''}
-          onClick={() => setExportSize('2k')}
-        >
-          {t('size2k')}
-        </button>
-        <button
-          type="button"
-          className={exportSize === 'original' ? 'active' : ''}
-          onClick={() => setExportSize('original')}
-        >
-          {t('sizeOriginal')}
-        </button>
-      </div>
-
-      {exportEstimate && (
+      {free ? <CanvasDimensions mode={mode} key={page.id} /> : (
+        <div className="seg seg-compact format-row">
+          <button
+            type="button"
+            className={exportSize === '4k' ? 'active' : ''}
+            onClick={() => setExportSize('4k')}
+          >
+            {t('size4k')}
+          </button>
+          <button
+            type="button"
+            className={exportSize === '2k' ? 'active' : ''}
+            onClick={() => setExportSize('2k')}
+          >
+            {t('size2k')}
+          </button>
+          <button
+            type="button"
+            className={exportSize === 'original' ? 'active' : ''}
+            onClick={() => setExportSize('original')}
+          >
+            {t('sizeOriginal')}
+          </button>
+        </div>
+      )}
+      {!free && exportEstimate && (
         <p
           className="muted export-estimate"
           title={t('exportEstimateTip')}
@@ -429,7 +441,17 @@ export function ModePanel() {
         </p>
       )}
 
-      <p className="section-title">{t('modeTitle')}</p>
+      <div className="mode-heading">
+        <p className="section-title">{t('modeTitle')}</p>
+        <button type="button" className={'free-mode-btn' + (free ? ' active' : '')}
+          aria-pressed={free} onClick={enterFree} title={t('modeGHint')}>
+          <svg viewBox="0 0 24 22" aria-hidden>
+            <rect x="3" y="3" width="13" height="14" rx="1.5" transform="rotate(-12 9 10)" fill="currentColor" opacity=".55" />
+            <rect x="10" y="6" width="11" height="13" rx="1.5" transform="rotate(14 15 12)" fill="currentColor" />
+          </svg>
+          {t('modeG')}
+        </button>
+      </div>
       <div className="mode-switch mode-switch-6">
         {(
           [
@@ -473,15 +495,18 @@ export function ModePanel() {
       {mode.type === 'E' && <ModeEControls mode={mode} onChange={updateMode} />}
       {mode.type === 'F' && <ModeFControls mode={mode} onChange={updateMode} />}
 
+      {free && <FreePresets mode={mode} />}
       <BackgroundColorRow
         color={page.backgroundColor}
         modeDefault={defaultBackgroundForMode(mode)}
         onChange={setPageBackground}
       />
 
-      <p className="section-title">
-        {t('currentSlot')} #{selectedSlotIndex + 1}
-      </p>
+      {free ? <LayerControls slots={page.slots} /> : (
+        <p className="section-title">
+          {t('currentSlot')} #{selectedSlotIndex + 1}
+        </p>
+      )}
       {mode.type === 'A' && slot && (
         <div className="field">
           <label>
@@ -526,14 +551,15 @@ export function ModePanel() {
             </label>
             <input
               type="range"
-              min={1}
-              max={MAX_SCALE}
-              step={0.01}
-              value={Math.min(MAX_SCALE, slot.transform.scale)}
+              aria-label={t('scale')}
+              min={free ? Math.log(MIN_FREE_SCALE) : 1}
+              max={free ? Math.log(MAX_SCALE) : MAX_SCALE}
+              step={free ? 0.001 : 0.01}
+              value={free ? Math.log(slot.transform.scale) : Math.min(MAX_SCALE, slot.transform.scale)}
               onPointerDown={() => pushHistory()}
               onChange={(e) =>
                 updateSlotTransform(selectedSlotIndex, {
-                  scale: Number(e.target.value),
+                  scale: free ? Math.exp(Number(e.target.value)) : Number(e.target.value),
                 })
               }
             />
@@ -588,10 +614,11 @@ export function ModePanel() {
             </div>
             <input
               type="range"
+              aria-label={t('rotation')}
               min={-180}
               max={180}
               step={1}
-              value={((((rotation + 180) % 360) + 360) % 360) - 180}
+              value={rotation === 180 ? 180 : ((((rotation + 180) % 360) + 360) % 360) - 180}
               onPointerDown={() => pushHistory()}
               onChange={(e) =>
                 updateSlotTransform(selectedSlotIndex, {
@@ -602,7 +629,11 @@ export function ModePanel() {
           </div>
         </>
       ) : (
-        <p className="muted">{t('slotHintEmpty')}</p>
+        <p className="muted">{t(free ? 'freeHint' : 'slotHintEmpty')}</p>
+      )}
+
+      {free && slot?.assetId && (
+        <p className="muted free-tip">{t(slot.free?.crop ? 'cropHint' : 'freeHint')}</p>
       )}
 
       <div className="panel-footer">

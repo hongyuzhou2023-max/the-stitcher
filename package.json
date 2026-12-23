@@ -9,6 +9,7 @@
     "build": "node scripts/build-standalone.mjs",
     "build:check": "tsc -b",
     "lint": "oxlint",
+    "test": "node --test scripts/test-freeform.mjs",
     "preview": "vite preview --outDir ."
   },
   "dependencies": {

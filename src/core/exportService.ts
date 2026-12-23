@@ -1,7 +1,7 @@
 import { computeLayout } from './layouts'
 import { resolveExportSize, pageHasImages } from './exportSize'
 import { exportCollageBlob } from './tileExport'
-import { probeCanvasLimits, clampToLimits } from './canvasProbe'
+import { probeCanvasLimits } from './canvasProbe'
 import {
   downloadBlob,
   downloadZip,
@@ -45,6 +45,7 @@ async function exportOnePage(
     limits,
     state.exportFormat,
     allowDownscale,
+    state.locale,
   )
 
   if (!result.ok && result.reason === 'needs_confirm' && !allowDownscale) {
@@ -63,16 +64,17 @@ async function exportOnePage(
           resolve(null)
           return
         }
-        const clamped = clampToLimits(size.width, size.height, limits!)
+        state.setExportDialog({ type: 'busy', message: t(state.locale, 'exporting') })
         const retry = await exportCollageBlob(
           page,
           layout,
           assets,
-          clamped.width,
-          clamped.height,
+          result.suggestedWidth,
+          result.suggestedHeight,
           limits!,
           state.exportFormat,
           true,
+          state.locale,
         )
         if (!retry.ok) {
           state.showToast(retry.message)

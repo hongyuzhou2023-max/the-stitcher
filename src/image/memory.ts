@@ -44,13 +44,8 @@ class DecodeQueue {
   }
 }
 
-function defaultConcurrency(): number {
-  if (typeof navigator === 'undefined') return 2
-  const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
-  return mobile ? 2 : 4
-}
-
-export const decodeQueue = new DecodeQueue(defaultConcurrency())
+// 导入、预览与原图导出共用同一队列，同一时间只展开一个文件。
+export const decodeQueue = new DecodeQueue(1)
 
 export function closeBitmap(bitmap: ImageBitmap | null | undefined) {
   if (bitmap && typeof bitmap.close === 'function') {

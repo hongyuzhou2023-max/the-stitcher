@@ -1,3 +1,4 @@
+import { freeRect } from './freeform'
 import type { LayoutResult, Page, PageMode, Rect } from '../types'
 import {
   defaultBackgroundForMode,
@@ -11,6 +12,8 @@ import {
 
 /** 白底模式下按每槽 frameScale 缩小照片框（居中，余量留白） */
 export function resolveDrawSlots(page: Page, layout: LayoutResult): Rect[] {
+  const mode = page.mode
+  if (mode.type === 'G') return page.slots.map((s) => freeRect(mode, s))
   if (page.mode.type !== 'A') return layout.slots
   return layout.slots.map((cell, i) => {
     const raw = page.slots[i]?.frameScale ?? FRAME_SCALE_DEFAULT
@@ -28,6 +31,7 @@ export function resolveDrawSlots(page: Page, layout: LayoutResult): Rect[] {
 }
 
 function aspectForMode(mode: PageMode): { aspectW: number; aspectH: number } {
+  if (mode.type === 'G') return { aspectW: mode.width, aspectH: mode.height }
   // A/B/D/F：普通笔记竖屏 3:4
   if (
     mode.type === 'A' ||
@@ -193,6 +197,7 @@ export function computeLayout(
   const background =
     backgroundColor?.trim() || defaultBackgroundForMode(mode)
 
+  if (mode.type === 'G') return { aspectW, aspectH, background, slots: [] }
   if (mode.type === 'A') {
     return {
       aspectW,

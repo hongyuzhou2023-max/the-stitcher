@@ -1,85 +1,37 @@
+import { isMobileLike } from '../utils/platform'
 import type { CanvasLimits } from '../types'
 
 let cached: CanvasLimits | null = null
 let probing: Promise<CanvasLimits> | null = null
 
-function canCreateCanvas(size: number): boolean {
+function canDraw(width: number, height: number) {
+  const canvas = document.createElement('canvas')
   try {
-    const canvas = document.createElement('canvas')
-    canvas.width = size
-    canvas.height = size
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return false
-    ctx.fillStyle = '#010101'
-    ctx.fillRect(0, 0, 1, 1)
-    const data = ctx.getImageData(0, 0, 1, 1).data
-    const ok = data[0] === 1
-    canvas.width = 0
-    canvas.height = 0
-    return ok
-  } catch {
-    return false
-  }
-}
-
-function canCreateArea(width: number, height: number): boolean {
-  try {
-    const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
-    const ctx = canvas.getContext('2d')
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return false
-    ctx.fillStyle = '#020202'
-    ctx.fillRect(0, 0, 1, 1)
-    const data = ctx.getImageData(0, 0, 1, 1).data
-    const ok = data[0] === 2
-    canvas.width = 0
-    canvas.height = 0
-    return ok
+    ctx.fillStyle = '#010101'
+    ctx.fillRect(width - 1, height - 1, 1, 1)
+    return ctx.getImageData(width - 1, height - 1, 1, 1).data[0] === 1
   } catch {
     return false
+  } finally {
+    canvas.width = canvas.height = 0
   }
 }
 
-function binarySearchMaxSide(low: number, high: number): number {
-  let lo = low
-  let hi = high
-  let best = low
-  while (lo <= hi) {
-    const mid = Math.floor((lo + hi) / 2)
-    if (canCreateCanvas(mid)) {
-      best = mid
-      lo = mid + 1
-    } else {
-      hi = mid - 1
-    }
+// 长边用窄条探测，面积另设工作预算，避免启动时申请 16384² 的 RGBA 画布。
+function probe(max: number, test: (side: number) => boolean) {
+  if (test(max)) return max
+  let low = 1
+  let high = max
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2)
+    if (test(mid)) low = mid
+    else high = mid
   }
-  return best
-}
-
-function binarySearchMaxArea(maxSide: number): number {
-  // Probe max square area first, then try wider rectangles up to maxSide.
-  let lo = 1
-  let hi = maxSide * maxSide
-  let best = maxSide * maxSide
-  // Verify square at maxSide already worked; find if area is further limited
-  // by testing decreasing dimensions for non-square.
-  // Conservative: use maxSide^2 if square works; also test 1 x area edge cases.
-  if (canCreateArea(maxSide, maxSide)) {
-    // Try larger area via non-square? Usually side limit dominates.
-    return maxSide * maxSide
-  }
-  while (lo <= hi) {
-    const mid = Math.floor((lo + hi) / 2)
-    const side = Math.floor(Math.sqrt(mid))
-    if (side > 0 && canCreateArea(side, side)) {
-      best = mid
-      lo = mid + 1
-    } else {
-      hi = mid - 1
-    }
-  }
-  return best
+  return low
 }
 
 export async function probeCanvasLimits(): Promise<CanvasLimits> {
@@ -89,8 +41,9 @@ export async function probeCanvasLimits(): Promise<CanvasLimits> {
   probing = (async () => {
     // Yield so UI can paint first
     await new Promise((r) => setTimeout(r, 0))
-    const maxSide = binarySearchMaxSide(1024, 16384)
-    const maxArea = binarySearchMaxArea(maxSide)
+    const mobile = isMobileLike()
+    const maxSide = probe(mobile ? 8192 : 16384, n => canDraw(n, 1) && canDraw(1, n))
+    const maxArea = probe(Math.min(maxSide, mobile ? 4096 : 7168), n => canDraw(n, n)) ** 2
     cached = { maxSide, maxArea }
     probing = null
     return cached

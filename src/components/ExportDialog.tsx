@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useAppStore } from '../store/appStore'
 import { useT } from '../i18n/useT'
 import { confirmLimitDialog } from '../core/exportService'
@@ -10,15 +11,21 @@ export function ExportDialog() {
   const exportPreviews = useAppStore((s) => s.exportPreviews)
   const setExportPreviews = useAppStore((s) => s.setExportPreviews)
   const t = useT()
+  const [previewIndex, setPreviewIndex] = useState(0)
 
   if (!dialog) return null
 
-  if (dialog.type === 'busy') {
+  if (dialog.type === 'busy' || dialog.type === 'importing') {
     return (
       <div className="dialog-backdrop">
         <div className="dialog">
           <h2>{t('processing')}</h2>
-          <p>{dialog.message}</p>
+          <p role="status">{dialog.message}</p>
+          {dialog.onCancel && (
+            <div className="dialog-actions">
+              <button type="button" className="btn" onClick={dialog.onCancel}>{t('cancel')}</button>
+            </div>
+          )}
         </div>
       </div>
     )
@@ -116,24 +123,34 @@ export function ExportDialog() {
     )
   }
 
+  const item = exportPreviews[previewIndex]
+  if (!item) return null
   return (
-    <div className="dialog-backdrop">
-      <div className="dialog dialog-ios-save">
+    <div className="dialog-backdrop save-backdrop">
+      <div className="dialog dialog-ios-save" role="dialog" aria-label={t('saveToAlbum')}>
         <h2>{t('saveToAlbum')}</h2>
         <p className="save-hint">{dialog.message}</p>
         <div className="ios-preview-list">
-          {exportPreviews.map((item) => (
-            <figure key={item.url}>
-              <img src={item.url} alt={item.name} />
-              <figcaption>{item.name}</figcaption>
-            </figure>
-          ))}
+          <figure key={item.url}>
+            <img src={item.url} alt={item.name} />
+            <figcaption>{item.name}</figcaption>
+          </figure>
         </div>
         <div className="dialog-actions">
+          {exportPreviews.length > 1 && (
+            <div className="save-navigation">
+              <button type="button" className="btn save-prev" disabled={previewIndex === 0}
+                aria-label={t('previousImage')} onClick={() => setPreviewIndex(i => i - 1)}>‹</button>
+              <span aria-live="polite">{previewIndex + 1} / {exportPreviews.length}</span>
+              <button type="button" className="btn save-next" disabled={previewIndex === exportPreviews.length - 1}
+                aria-label={t('nextImage')} onClick={() => setPreviewIndex(i => i + 1)}>›</button>
+            </div>
+          )}
           <button
             type="button"
             className="btn btn-primary"
             onClick={() => {
+              setPreviewIndex(0)
               revokePreviewItems(exportPreviews)
               setExportPreviews([])
               setExportDialog(null)

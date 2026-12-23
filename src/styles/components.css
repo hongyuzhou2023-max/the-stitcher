@@ -108,67 +108,82 @@
   cursor: not-allowed;
 }
 
-/* 页标签：胶囊 chip，选中为反色亮片（克制用色） */
-.page-tabs {
+/* 画布缩略图单独滚动，常用操作始终留在旁边。 */
+.page-tabs, .page-strip, .page-tools {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex: 1;
+  gap: 6px;
   min-width: 0;
+}
+
+.page-tabs {
+  flex: 1;
+  gap: 10px;
+}
+
+.page-strip {
   overflow-x: auto;
-  padding: 2px 0;
+  padding: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
 
 .page-tab {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 0 6px 0 13px;
-  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 58px;
+  height: 56px;
+  padding: 0;
+  border-radius: var(--radius);
   background: var(--bg-elevated);
-  color: var(--text-muted);
-  white-space: nowrap;
-  font-weight: 600;
-  transition: background var(--dur-fast) var(--ease-rheo),
-    color var(--dur-fast) var(--ease-rheo);
+  transition: background var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
-.page-tab:hover {
+.page-tab canvas {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  border-radius: 2px;
+}
+
+.page-tab:hover, .page-tools button:hover {
   background: var(--bg-hover);
+  color: var(--text);
 }
 
 .page-tab.active {
-  background: var(--chip-active-bg);
-  color: var(--chip-active-text);
+  background: var(--accent-soft-strong);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.page-tab .close {
-  min-width: 24px;
-  min-height: 24px;
-  border-radius: 50%;
-  color: inherit;
-  opacity: 0.55;
-  transition: opacity var(--dur-fast) ease, background var(--dur-fast) ease;
+.page-tools {
+  flex-shrink: 0;
+  gap: 1px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
 }
 
-.page-tab .close:hover {
-  background: rgba(0, 0, 0, 0.12);
-  opacity: 1;
+.page-tools button, .free-size button {
+  display: grid;
+  place-items: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: var(--radius);
+  color: var(--text-muted);
 }
 
-.page-tab .rename-btn {
-  min-width: 24px;
-  min-height: 24px;
-  border-radius: 50%;
-  color: inherit;
-  opacity: 0.55;
-  font-size: 12px;
-  transition: opacity var(--dur-fast) ease;
+.page-tools button:first-child {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
 }
 
-.page-tab .rename-btn:hover {
-  opacity: 1;
+.page-tools .close:hover { color: var(--danger); }
+.page-tools svg, .free-size svg, .free-handle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .page-rename-input {
@@ -334,7 +349,7 @@
 
   .about-close {
     min-width: 100%;
-    min-height: 42px;
+    min-height: 44px;
   }
 }
 
@@ -666,7 +681,7 @@
   }
 }
 
-/* 第 3 步：六种模式轮流高亮 */
+/* 第 3 步：布局示例 */
 .tut-modes-row {
   display: flex;
   gap: 6px;
@@ -684,7 +699,7 @@
   border-radius: 8px;
   border: 1px solid #2a3340;
   background: #12161c;
-  animation: tut-mode-focus 7.2s ease-in-out infinite;
+  animation: tut-mode-focus 8.4s ease-in-out infinite;
 }
 
 .tut-mode-card b {
@@ -699,6 +714,7 @@
 .tut-mode-card.mD { animation-delay: 3.6s; }
 .tut-mode-card.mE { animation-delay: 4.8s; }
 .tut-mode-card.mF { animation-delay: 6s; }
+.tut-mode-card.mG { animation-delay: 7.2s; }
 
 @keyframes tut-mode-focus {
   0%, 16.6%, 100% {
@@ -1149,9 +1165,9 @@
 
 @media (max-width: 1023px) {
   .slot-swap-btn {
-    width: 36px;
-    height: 36px;
-    min-height: 36px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
   }
 }
 
@@ -1538,89 +1554,123 @@
 }
 
 /* 手机导出保存：整卡一屏内完整显示（成品 + 文件名 + 完成按钮），禁止滚动 */
-@media (max-width: 1023px) {
-  .dialog-backdrop {
-    padding: 10px;
-    align-items: stretch;
-  }
+.save-backdrop {
+  padding: 10px;
+  align-items: stretch;
+}
 
+.dialog.dialog-ios-save {
+  width: 100%;
+  max-width: 1024px;
+  height: min(100%, var(--app-height, 100dvh));
+  max-height: min(100%, var(--app-height, 100dvh));
+  margin: auto 0;
+  padding: 12px 12px 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dialog.dialog-ios-save h2 {
+  margin: 0;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.dialog.dialog-ios-save .save-hint {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  flex-shrink: 0;
+}
+
+.dialog.dialog-ios-save .ios-preview-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  gap: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog.dialog-ios-save .ios-preview-list figure {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dialog.dialog-ios-save .ios-preview-list img {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.dialog.dialog-ios-save .ios-preview-list figcaption {
+  margin-top: 4px;
+  flex-shrink: 0;
+  font-size: 11px;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dialog.dialog-ios-save .dialog-actions {
+  flex-shrink: 0;
+  margin-top: 2px;
+  justify-content: stretch;
+}
+
+.dialog.dialog-ios-save .dialog-actions .btn {
+  flex: 1;
+  min-height: 44px;
+}
+
+.save-navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.save-navigation .btn {
+  min-width: 44px;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.save-navigation .btn:disabled { opacity: 0.4; }
+
+@media (max-height: 480px) and (min-width: 480px) {
   .dialog.dialog-ios-save {
-    width: 100%;
-    max-width: none;
-    height: min(100%, var(--app-height, 100dvh));
-    max-height: min(100%, var(--app-height, 100dvh));
-    margin: auto 0;
-    padding: 12px 12px 10px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .dialog.dialog-ios-save h2 {
-    margin: 0;
-    font-size: 16px;
-    flex-shrink: 0;
-  }
-
-  .dialog.dialog-ios-save .save-hint {
-    margin: 0;
-    padding: 8px 10px;
-    font-size: 12px;
-    line-height: 1.45;
-    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: minmax(204px, 36%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
   .dialog.dialog-ios-save .ios-preview-list {
-    flex: 1 1 auto;
-    min-height: 0;
-    margin: 0;
-    gap: 6px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    grid-area: 1 / 2 / -1 / 3;
+    min-width: 0;
   }
 
-  .dialog.dialog-ios-save .ios-preview-list figure {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+  .dialog.dialog-ios-save .save-hint {
+    align-self: center;
+    padding: 6px;
   }
 
-  .dialog.dialog-ios-save .ios-preview-list img {
-    flex: 1 1 auto;
-    min-height: 0;
-    width: auto;
-    max-width: 100%;
-    height: auto;
-    max-height: 100%;
-    object-fit: contain;
-    border-radius: 6px;
-  }
-
-  .dialog.dialog-ios-save .ios-preview-list figcaption {
-    margin-top: 4px;
-    flex-shrink: 0;
-    font-size: 11px;
-    text-align: center;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .dialog.dialog-ios-save .dialog-actions {
-    flex-shrink: 0;
-    margin-top: 2px;
-    justify-content: stretch;
-  }
-
-  .dialog.dialog-ios-save .dialog-actions .btn {
-    flex: 1;
-    min-height: 44px;
-  }
+  .dialog.dialog-ios-save .dialog-actions .btn { padding: 0 5px; }
+  .save-navigation { gap: 4px; }
 }
 
 .muted {
@@ -1698,9 +1748,7 @@
     height: 17px;
   }
 
-  .page-tab .rename-btn {
-    font-size: 13px;
-  }
+
 
   .app-credit {
     font-size: 11px;

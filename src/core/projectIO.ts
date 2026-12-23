@@ -16,7 +16,7 @@ export async function exportProjectZip(input: {
   pages: Page[]
   assets: Asset[]
 }): Promise<void> {
-  const snap = await serializeProject(input)
+  const snap = serializeProject(input)
   const zip = new JSZip()
   const meta = {
     version: snap.version,
@@ -36,9 +36,9 @@ export async function exportProjectZip(input: {
   zip.file(META_NAME, JSON.stringify(meta, null, 2))
   const folder = zip.folder('assets')!
   for (const a of snap.assets) {
-    folder.file(`${a.id}_${safeName(a.name)}`, a.buffer)
+    folder.file(`${a.id}_${safeName(a.name)}`, a.file!)
   }
-  const blob = await zip.generateAsync({ type: 'blob' })
+  const blob = await zip.generateAsync({ type: 'blob', streamFiles: true })
   const date = new Date()
   const stamp = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`
   saveAs(blob, `stitcher_project_${stamp}.zip`)
@@ -72,13 +72,13 @@ export async function importProjectZip(file: File): Promise<ImportedProject> {
   const rows: PersistedSnapshot['assets'] = []
   for (const a of meta.assets) {
     const entry = zip.file(a.file)
-    if (!entry) continue
-    const buffer = await entry.async('arraybuffer')
+    if (!entry) throw new Error('Missing project photo')
+    const blob = await entry.async('blob')
     rows.push({
       id: a.id,
       name: a.name,
       type: a.type,
-      buffer,
+      file: new File([blob], a.name, { type: a.type }),
     })
   }
 

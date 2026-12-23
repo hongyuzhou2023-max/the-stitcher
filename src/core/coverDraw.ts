@@ -133,13 +133,3 @@ export function sourcePixelsForExport(
     sh: aabb.h / scale,
   }
 }
-
-export function bitmapSource(bitmap: ImageBitmap): CoverSource {
-  return {
-    width: bitmap.width,
-    height: bitmap.height,
-    drawFull: (ctx) => {
-      ctx.drawImage(bitmap, 0, 0)
-    },
-  }
-}

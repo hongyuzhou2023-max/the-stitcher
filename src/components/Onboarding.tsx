@@ -68,6 +68,7 @@ function VisualImport() {
 }
 
 function VisualModes() {
+  const t = useT()
   return (
     <div className="tut-stage tut-modes-row">
       <div className="tut-mode-card mA">
@@ -95,20 +96,27 @@ function VisualModes() {
           <i className="strip thin s1" />
           <i className="strip thin s2" />
         </span>
-        <b>横幅</b>
+        <b>19.5:9</b>
       </div>
       <div className="tut-mode-card mE">
         <span className="tut-mini black">
           <i className="framed" />
         </span>
-        <b>加框</b>
+        <b>{t('modeE')}</b>
       </div>
       <div className="tut-mode-card mF">
         <span className="tut-mini black row">
           <i className="vstrip v1" />
           <i className="vstrip v2" />
         </span>
-        <b>竖幅</b>
+        <b>1:3</b>
+      </div>
+      <div className="tut-mode-card mG">
+        <span className="tut-mini white">
+          <i className="ph a1" style={{ transform: 'rotate(-12deg)' }} />
+          <i className="ph a2" style={{ transform: 'rotate(14deg)' }} />
+        </span>
+        <b>{t('modeG')}</b>
       </div>
     </div>
   )

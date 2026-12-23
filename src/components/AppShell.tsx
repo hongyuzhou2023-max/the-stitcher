@@ -124,8 +124,8 @@ export function AppShell() {
     <div className="app-shell">
       <header className="app-header">
         <div className="brand-block">
-          <h1>{t('appTitle')}</h1>
-          <span className="brand-sub">{t('appTitleEn')}</span>
+          <h1 lang={locale}>{t('appTitle')}</h1>
+          <span className="brand-sub" lang={locale === 'en' ? 'zh' : 'en'}>{t('appTitleEn')}</span>
         </div>
         <PageTabs />
         <div className="header-actions">

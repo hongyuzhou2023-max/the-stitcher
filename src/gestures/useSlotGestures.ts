@@ -40,7 +40,7 @@ export function useSlotGestures({
 
   useEffect(() => {
     const el = containerRef.current
-    if (!el) return
+    if (!el || pageRef.current.mode.type === 'G') return
 
     const pointers = new Map<number, { x: number; y: number }>()
     let mode: 'none' | 'pan' | 'pinch' = 'none'
@@ -194,5 +194,5 @@ export function useSlotGestures({
       el.removeEventListener('pointercancel', onPointerUp)
       el.removeEventListener('wheel', onWheel)
     }
-  }, [canvasRef, containerRef])
+  }, [canvasRef, containerRef, page.mode.type, page.id])
 }

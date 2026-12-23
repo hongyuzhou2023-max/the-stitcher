@@ -25,7 +25,14 @@ export function BottomSheets() {
         aria-label={title}
       >
         <div className="mobile-sheet-handle" />
-        <div className="mobile-sheet-title">{title}</div>
+        <div className="mobile-sheet-title">
+          {title}
+          <button type="button" aria-label={t('close')} onClick={() => setMobileSheet('none')}>
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden>
+              <path d="M4 7l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
         <div className="mobile-sheet-body">
           {sheet === 'library' ? <LibraryPanel /> : <ModePanel />}
         </div>

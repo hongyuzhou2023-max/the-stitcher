@@ -14,6 +14,9 @@ import {
   type Slot,
   type Transform,
 } from '../types'
+import { arrangeLayers, detachSlots, newLayer, type Point } from '../core/freeform'
+import { computeLayout, resolveDrawSlots } from '../core/layouts'
+import { t } from '../i18n/messages'
 import { uid } from '../utils/formatName'
 import { migratePage } from '../utils/pageName'
 import { disposeAsset } from '../image/loadAsset'
@@ -38,9 +41,11 @@ export type AppDialog =
         | 'limit'
         | 'ios_save'
         | 'busy'
+        | 'importing'
         | 'project_export_confirm'
         | 'clear_confirm'
       message: string
+      onCancel?: () => void
       maxSide?: number
       suggestedWidth?: number
       suggestedHeight?: number
@@ -83,17 +88,7 @@ function applyTheme(theme: UiTheme) {
   }
 }
 
-function clonePages(pages: Page[]): Page[] {
-  return pages.map((p) => ({
-    ...p,
-    mode: { ...p.mode } as PageMode,
-    slots: p.slots.map((s) => ({
-      ...s,
-      transform: { ...s.transform },
-    })),
-  }))
-}
-
+// 页面只做不可变更新，历史共享未修改的记录，避免每次拖拽深拷贝整本工程。
 function takeSnap(s: {
   pages: Page[]
   activePageId: string
@@ -101,7 +96,7 @@ function takeSnap(s: {
   assets: Asset[]
 }): HistorySnap {
   return {
-    pages: clonePages(s.pages),
+    pages: s.pages,
     activePageId: s.activePageId,
     selectedSlotIndex: s.selectedSlotIndex,
     assetOrder: s.assets.map((a) => a.id),
@@ -198,7 +193,10 @@ type AppState = {
   setSelectedSlot: (index: number) => void
   assignAssetToSlot: (slotIndex: number, assetId: string | null) => void
   placeAsset: (assetId: string, preferSlot?: number) => void
-  placeAssets: (assetIds: string[]) => void
+  placeAssets: (assetIds: string[], at?: Point) => void
+  moveLayer: (to: number) => void
+  restoreLayer: () => void
+  arrangePage: () => void
   updateSlotTransform: (slotIndex: number, transform: Partial<Transform>) => void
   updateSlotFrameScale: (slotIndex: number, frameScale: number) => void
   updateSlotShadow: (slotIndex: number, shadow: number) => void
@@ -269,7 +267,7 @@ function queuePersist(get: () => AppState) {
       assets: s.assets,
       onboardingDone: s.onboardingDone,
     })
-  })
+  }, () => get().showToast(t(get().locale, 'saveFailed')))
 }
 
 function withHistory(get: () => AppState, set: (partial: Partial<AppState>) => void) {
@@ -350,7 +348,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ exportSize: s })
     queuePersist(get)
   },
-  setExportDialog: (d) => set({ exportDialog: d }),
+  setExportDialog: (d) => set(d?.type === 'busy'
+    ? { exportDialog: d, toast: null }
+    : { exportDialog: d }),
   setExportPreviews: (items) => set({ exportPreviews: items }),
   setExporting: (v) => set({ exporting: v }),
 
@@ -368,7 +368,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const assets = rebuildAssets(snap.assetOrder)
     set({
       history,
-      pages: clonePages(snap.pages),
+      pages: snap.pages,
       activePageId: snap.activePageId,
       selectedSlotIndex: snap.selectedSlotIndex,
       assets,
@@ -401,15 +401,24 @@ export const useAppStore = create<AppState>((set, get) => ({
   removeAsset: (id) => {
     withHistory(get, set)
     // 不立刻 dispose：留在 vault 供撤销
-    set((s) => ({
-      assets: s.assets.filter((a) => a.id !== id),
-      pages: s.pages.map((p) => ({
+    set((s) => {
+      const pages = s.pages.map((p) => ({
         ...p,
-        slots: p.slots.map((slot) =>
-          slot.assetId === id ? { ...slot, assetId: null } : slot,
-        ),
-      })),
-    }))
+        slots: p.mode.type === 'G'
+          ? p.slots.filter((slot) => slot.assetId !== id)
+          : p.slots.map((slot) =>
+              slot.assetId === id ? { ...slot, assetId: null } : slot,
+            ),
+      }))
+      const active = pages.find(p => p.id === s.activePageId)!
+      const selected = s.pages.find(p => p.id === s.activePageId)?.slots[s.selectedSlotIndex]
+      const idx = selected ? active.slots.indexOf(selected) : -1
+      return {
+        assets: s.assets.filter((a) => a.id !== id),
+        pages,
+        selectedSlotIndex: idx >= 0 ? idx : Math.max(0, Math.min(s.selectedSlotIndex, active.slots.length - 1)),
+      }
+    })
     pruneVault(collectKeepIds(get().assets, get().history))
     queuePersist(get)
   },
@@ -477,15 +486,31 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   updateMode: (mode) => {
     withHistory(get, set)
-    const count = slotCountForMode(mode)
-    set((s) => ({
-      pages: s.pages.map((p) =>
-        p.id === s.activePageId
-          ? { ...p, mode, slots: syncSlots(p.slots, count) }
-          : p,
-      ),
-      selectedSlotIndex: 0,
-    }))
+    set((s) => {
+      const page = s.pages.find(p => p.id === s.activePageId)!
+      let next: Page
+      let selectedSlotIndex = 0
+      if (mode.type === 'G') {
+        if (page.mode.type === 'G') {
+          next = { ...page, mode: { ...mode, paper: page.mode.paper } }
+          selectedSlotIndex = s.selectedSlotIndex
+        } else {
+          const layout = computeLayout(page.mode, page.backgroundColor)
+          const slots = detachSlots(page, resolveDrawSlots(page, layout), mode)
+          next = { ...page, mode: { ...mode, paper: layout.background }, slots }
+          selectedSlotIndex = Math.max(0, slots.length - 1)
+        }
+      } else {
+        const old = page.mode.type === 'G'
+          ? page.slots.map(slot => ({
+              assetId: slot.assetId, shadow: slot.shadow,
+              transform: slot.free?.crop ?? freshTransform(),
+            }))
+          : page.slots
+        next = { ...page, mode, slots: syncSlots(old, slotCountForMode(mode)) }
+      }
+      return { pages: s.pages.map(p => p === page ? next : p), selectedSlotIndex }
+    })
     queuePersist(get)
   },
 
@@ -504,6 +529,19 @@ export const useAppStore = create<AppState>((set, get) => ({
   setSelectedSlot: (index) => set({ selectedSlotIndex: index }),
 
   assignAssetToSlot: (slotIndex, assetId) => {
+    const page = getActivePage()
+    if (page?.mode.type === 'G') {
+      if (assetId) return get().placeAssets([assetId])
+      if (!page.slots[slotIndex]) return
+      withHistory(get, set)
+      const slots = page.slots.filter((_, i) => i !== slotIndex)
+      set({
+        pages: get().pages.map(p => p === page ? { ...p, slots } : p),
+        selectedSlotIndex: Math.max(0, Math.min(slotIndex, slots.length - 1)),
+      })
+      queuePersist(get)
+      return
+    }
     withHistory(get, set)
     set((s) => ({
       pages: s.pages.map((p) => {
@@ -525,6 +563,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   placeAsset: (assetId, preferSlot) => {
+    if (getActivePage()?.mode.type === 'G') return get().placeAssets([assetId])
     withHistory(get, set)
     const s = get()
     const page = s.pages.find((p) => p.id === s.activePageId)
@@ -568,12 +607,32 @@ export const useAppStore = create<AppState>((set, get) => ({
     queuePersist(get)
   },
 
-  placeAssets: (assetIds) => {
+  placeAssets: (assetIds, at) => {
     if (!assetIds.length) return
     withHistory(get, set)
     const s = get()
     const page = s.pages.find((p) => p.id === s.activePageId)
     if (!page) return
+
+    if (page.mode.type === 'G') {
+      const assets = assetsMap()
+      const layers = assetIds.flatMap(id => {
+        const asset = assets.get(id)
+        return asset ? [newLayer(asset)] : []
+      })
+      if (!layers.length) return
+      const n = page.slots.length
+      const center = at ?? (layers.length === 1 && n > 0
+        ? { x: 0.5 + ((n * 3) % 7 - 3) * 0.045, y: 0.5 + ((n * 5) % 7 - 3) * 0.045 }
+        : undefined)
+      const slots = [...page.slots, ...arrangeLayers(page.mode, layers, center)]
+      set({
+        pages: s.pages.map(p => p === page ? { ...p, slots } : p),
+        selectedSlotIndex: slots.length - 1,
+      })
+      queuePersist(get)
+      return
+    }
 
     const slots = page.slots.map((slot) => ({ ...slot }))
     let ai = 0
@@ -607,6 +666,42 @@ export const useAppStore = create<AppState>((set, get) => ({
           ? nextEmpty
           : Math.min(s.selectedSlotIndex, slots.length - 1),
     })
+    queuePersist(get)
+  },
+
+  moveLayer: (to) => {
+    const page = getActivePage()
+    const from = get().selectedSlotIndex
+    if (page?.mode.type !== 'G' || !page.slots[from] || !page.slots[to] || from === to) return
+    withHistory(get, set)
+    const slots = [...page.slots]
+    slots.splice(to, 0, slots.splice(from, 1)[0])
+    set({
+      pages: get().pages.map(p => p === page ? { ...p, slots } : p),
+      selectedSlotIndex: to,
+    })
+    queuePersist(get)
+  },
+
+  restoreLayer: () => {
+    const page = getActivePage()
+    const index = get().selectedSlotIndex
+    const asset = get().assets.find(a => a.id === page?.slots[index]?.assetId)
+    if (page?.mode.type !== 'G' || !asset) return
+    withHistory(get, set)
+    const slots = page.slots.map((slot, i) => i === index
+      ? { ...newLayer(asset), shadow: slot.shadow }
+      : slot)
+    set({ pages: get().pages.map(p => p === page ? { ...p, slots } : p) })
+    queuePersist(get)
+  },
+
+  arrangePage: () => {
+    const page = getActivePage()
+    if (page?.mode.type !== 'G' || !page.slots.length) return
+    withHistory(get, set)
+    const slots = arrangeLayers(page.mode, page.slots)
+    set({ pages: get().pages.map(p => p === page ? { ...p, slots } : p) })
     queuePersist(get)
   },
 
@@ -671,6 +766,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   fillSlotsFromLibrary: () => {
+    if (getActivePage()?.mode.type === 'G') {
+      const used = new Set(getActivePage()!.slots.map(s => s.assetId))
+      const missing = get().assets.filter(a => !used.has(a.id))
+      if (missing.length) get().placeAssets(missing.map(a => a.id))
+      else get().showToast(t(get().locale, 'allPlaced'))
+      return
+    }
     withHistory(get, set)
     const { assets, activePageId, pages } = get()
     const page = pages.find((p) => p.id === activePageId)
@@ -692,7 +794,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   replaceProject: (data) => {
-    disposeAllAssets(get().assets)
     for (const a of assetVault.values()) disposeAsset(a)
     assetVault.clear()
     const pages = data.pages.map((p) => {
@@ -730,6 +831,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     try {
       const snap = await loadSnapshot()
+      if (get().hydrated) return
       if (!snap || !snap.pages?.length) {
         const needOnboard = !localOnboard
         set({
@@ -740,6 +842,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         return
       }
       const assets = await deserializeAssets(snap.assets)
+      if (get().hydrated) {
+        disposeAllAssets(assets)
+        return
+      }
       for (const a of assets) vaultAsset(a)
       const pages = snap.pages.map((p) => {
         const migrated = migratePage(p as unknown as Record<string, unknown>)
@@ -769,7 +875,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         history: [],
       })
       if (assets.length || pages.length > 1) {
-        const { t } = await import('../i18n/messages')
         get().showToast(t(get().locale, 'hydrated'))
       }
     } catch (e) {

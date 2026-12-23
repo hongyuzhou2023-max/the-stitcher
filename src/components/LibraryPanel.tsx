@@ -1,7 +1,7 @@
-import { useCallback, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useAppStore } from '../store/appStore'
 import { useT } from '../i18n/useT'
-import { loadAssetFromFile } from '../image/loadAsset'
+import { importPhotos } from '../image/importPhotos'
 
 function filesFromDataTransfer(dt: DataTransfer): File[] {
   const out: File[] = []
@@ -33,39 +33,16 @@ function isFileDrag(dt: DataTransfer | null): boolean {
 export function LibraryPanel() {
   const t = useT()
   const assets = useAppStore((s) => s.assets)
-  const addAssets = useAppStore((s) => s.addAssets)
+  const free = useAppStore(s => s.pages.find(p => p.id === s.activePageId)?.mode.type === 'G')
   const removeAsset = useAppStore((s) => s.removeAsset)
   const reorderAssets = useAppStore((s) => s.reorderAssets)
   const placeAsset = useAppStore((s) => s.placeAsset)
-  const placeAssets = useAppStore((s) => s.placeAssets)
+  const setMobileSheet = useAppStore(s => s.setMobileSheet)
   const fillSlotsFromLibrary = useAppStore((s) => s.fillSlotsFromLibrary)
-  const showToast = useAppStore((s) => s.showToast)
   const inputRef = useRef<HTMLInputElement>(null)
   const dragDepth = useRef(0)
   const [dragOver, setDragOver] = useState(false)
   const [dragFrom, setDragFrom] = useState<number | null>(null)
-
-  const importFiles = useCallback(
-    async (files: FileList | File[]) => {
-      const list = [...files].filter((f) => f.size > 0)
-      if (!list.length) {
-        showToast(t('noFiles'))
-        return
-      }
-      const loaded = []
-      for (const file of list) {
-        const result = await loadAssetFromFile(file)
-        if (result.ok) loaded.push(result.asset)
-        else showToast(result.message)
-      }
-      if (loaded.length) {
-        addAssets(loaded)
-        placeAssets(loaded.map((a) => a.id))
-        showToast(t('imported', { n: loaded.length }))
-      }
-    },
-    [addAssets, placeAssets, showToast, t],
-  )
 
   const onPanelDragEnter = (e: React.DragEvent) => {
     if (!isFileDrag(e.dataTransfer)) return
@@ -97,7 +74,7 @@ export function LibraryPanel() {
     e.stopPropagation()
     dragDepth.current = 0
     setDragOver(false)
-    void importFiles(filesFromDataTransfer(e.dataTransfer))
+    void importPhotos(filesFromDataTransfer(e.dataTransfer))
   }
 
   return (
@@ -110,7 +87,7 @@ export function LibraryPanel() {
     >
       <p className="section-title">{t('library')}</p>
       <div className={`dropzone ${dragOver ? 'dragover' : ''}`}>
-        <span className="hint-desktop">{t('dropHintDesktop')}</span>
+        <span className="hint-desktop">{t(free ? 'freeDropHint' : 'dropHintDesktop')}</span>
         <span className="hint-mobile">{t('dropHintMobile')}</span>
         <div style={{ marginTop: 10 }}>
           <button
@@ -128,7 +105,7 @@ export function LibraryPanel() {
           multiple
           hidden
           onChange={(e) => {
-            if (e.target.files) void importFiles(e.target.files)
+            if (e.target.files) void importPhotos(e.target.files)
             e.target.value = ''
           }}
         />
@@ -144,7 +121,7 @@ export function LibraryPanel() {
           style={{ marginTop: 10 }}
           onClick={fillSlotsFromLibrary}
         >
-          {t('fillSlots')}
+          {t(free ? 'addRemaining' : 'fillSlots')}
         </button>
       )}
 
@@ -172,10 +149,13 @@ export function LibraryPanel() {
               if (dragFrom != null) reorderAssets(dragFrom, index)
               setDragFrom(null)
             }}
-            onClick={() => placeAsset(asset.id)}
-            title={t('clickToFill')}
+            onClick={() => {
+              placeAsset(asset.id)
+              if (free) setMobileSheet('none')
+            }}
+            title={t(free ? 'addLayer' : 'clickToFill')}
           >
-            <img src={asset.thumbUrl} alt={asset.name} draggable={false} />
+            <img loading="lazy" decoding="async" src={asset.thumbUrl} alt={asset.name} draggable={false} />
             <button
               type="button"
               className="del"

@@ -15,7 +15,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-md);
-  padding: 9px var(--space-md);
+  padding: 6px var(--space-md);
   flex-shrink: 0;
 }
 
@@ -36,6 +36,11 @@
   line-height: 1.2;
 }
 
+.brand-block :lang(zh) {
+  letter-spacing: 0.18em;
+  margin-right: -0.18em;
+}
+
 .brand-sub {
   font-size: 12px;
   font-weight: 600;
@@ -48,7 +53,7 @@
 /* 三栏：卡片式漂浮布局，栏间留缝露出底色，形成 Z 轴景深 */
 .app-body {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr) 288px;
+  grid-template-columns: clamp(196px, 18vw, 240px) minmax(0, 1fr) clamp(320px, 24vw, 366px);
   gap: var(--space-sm);
   padding: 0 var(--space-sm) var(--space-sm);
   min-height: 0;
@@ -187,7 +192,8 @@
   .mobile-sheet {
     display: block;
     position: fixed;
-    inset: 0;
+    inset: 0 0 auto;
+    height: var(--app-height, 100dvh);
     z-index: 40;
     background: rgba(0, 0, 0, 0.55);
   }
@@ -197,7 +203,8 @@
     left: 0;
     right: 0;
     bottom: 0;
-    max-height: 75dvh;
+    max-height: min(75dvh, var(--app-height, 100dvh));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     background: var(--bg-panel-strong);
     backdrop-filter: blur(18px) saturate(160%);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
@@ -216,13 +223,25 @@
   }
 
   .mobile-sheet-title {
-    padding: 8px 16px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px 3px 16px;
     font-weight: 600;
     border-bottom: 1px solid var(--divider);
   }
 
+  .mobile-sheet-title button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text-muted);
+  }
+
   .mobile-sheet-body {
     overflow: auto;
+    overscroll-behavior: contain;
     min-height: 0;
     flex: 1;
   }
