@@ -105,7 +105,7 @@
   flex: 1;
   padding: 0 3px;
 }
-.free-layers { display: grid; gap: var(--panel-gap, 10px); }
+.free-layers { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--panel-gap, 10px); }
 .free-layers select { min-width: 0; flex: 1; font-size: 13px; }
 .free-layers option { background: var(--bg-panel-solid); color: var(--text); }
 

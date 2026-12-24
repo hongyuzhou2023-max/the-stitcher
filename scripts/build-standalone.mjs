@@ -1,6 +1,7 @@
 /**
  * 打包为单个可双击打开的 index.html（IIFE，无 ES module，兼容 file://）
  */
+import { embeddedHanCss } from './inline-han.mjs'
 import * as esbuild from 'esbuild'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -69,6 +70,7 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>拼图圣手 The Stitcher</title>
 <style>
+  ${embeddedHanCss}
   html,body,#root{margin:0;height:100%;background:#0e0f12;color:#e8eaed}
   html[data-theme="light"],html[data-theme="light"] body,html[data-theme="light"] #root{background:#edf3f5;color:#1f2f38}
 </style>

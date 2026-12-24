@@ -3,7 +3,7 @@ import builtIn from '../ui.json'
 import { useAppStore } from './store/appStore'
 
 const fonts: Record<string, string> = {
-  studio: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
+  studio: 'var(--studio-font)',
   system: '',
   sans: 'system-ui, "PingFang SC", "Microsoft YaHei", sans-serif',
   yahei: '"Microsoft YaHei", "PingFang SC", sans-serif',

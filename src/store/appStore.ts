@@ -200,7 +200,7 @@ type AppState = {
   moveLayer: (to: number) => void
   cropping: boolean
   setCropping: (open: boolean) => void
-  applyCrop: (rect: Rect) => void
+  applyCrop: (rect: Rect, ratio?: [number, number]) => void
   restoreLayer: () => void
   arrangePage: () => void
   updateSlotTransform: (slotIndex: number, transform: Partial<Transform>) => void
@@ -695,14 +695,14 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   cropping: false,
   setCropping: (cropping) => set({ cropping }),
-  applyCrop: (rect) => {
+  applyCrop: (rect, ratio) => {
     const page = getActivePage()
     const index = get().selectedSlotIndex
     const asset = get().assets.find(a => a.id === page?.slots[index]?.assetId)
     if (!asset || page?.mode.type !== 'G') return
     withHistory(get, set)
     const slots = [...page.slots]
-    slots[index] = cropLayer(page.mode, slots[index], asset, rect)
+    slots[index] = cropLayer(page.mode, slots[index], asset, rect, ratio)
     set({ pages: get().pages.map(p => p === page ? { ...p, slots } : p), cropping: false, mobileSheet: 'none' })
     queuePersist(get)
   },

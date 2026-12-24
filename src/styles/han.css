@@ -1,0 +1,14 @@
+/* Only Han ideographs use this face. Other characters keep their existing font. */
+@font-face {
+  font-family: "Stitcher Han";
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("../fonts/stitcher-han.woff2") format("woff2");
+  unicode-range: U+3400-4DBF, U+4E00-9FFF;
+}
+
+:root {
+  --studio-font: "Stitcher Han", -apple-system, BlinkMacSystemFont,
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+}

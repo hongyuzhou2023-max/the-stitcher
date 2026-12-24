@@ -106,6 +106,65 @@ test('crop handles stay in the image and preserve a template framing', () => {
   assert.deepEqual(resized, { x: 0, y: 0, w: 0.1, h: 1 })
 })
 
+test('per-photo presets and custom ratios keep a stable center and recover the full image', () => {
+  const photo = asset(1)
+  let rect = app.WHOLE
+  for (const [w, h] of [[1, 1], [3, 4], [16, 9], [7, 5], [9, 19.5], [1, 4], [3, 2]]) {
+    rect = app.fitCropRatio(rect, photo, w, h)
+    near(rect.w * photo.width / (rect.h * photo.height), w / h)
+    near(rect.x + rect.w / 2, .5)
+    near(rect.y + rect.h / 2, .5)
+    near(Math.max(rect.w, rect.h), 1)
+  }
+  assert.deepEqual(rect, app.WHOLE)
+  for (const [w, h] of [[0, 5], [3, 0], [NaN, 1], [-2, -3], [100000, 1], [1, 100000]]) {
+    assert.equal(app.fitCropRatio(rect, photo, w, h), null)
+  }
+})
+
+test('all eight locked handles preserve the ratio at image edges, including portrait scans', () => {
+  for (const photo of [asset(1), { width: 4000, height: 6000 }]) {
+    const rect = app.fitCropRatio({ x: 0.1, y: 0.25, w: 0.4, h: 0.5 }, photo, 4, 5)
+    for (const handle of ['nw', 'ne', 'sw', 'se', 'n', 'e', 's', 'w', 'move']) {
+      for (const [dx, dy] of [[0.04, 0.12], [-1, -1], [1, 1], [-1, 1], [1, -1]]) {
+        const next = app.dragCrop(rect, handle, dx, dy, 0.05, 0.05, photo.width / photo.height)
+        near(next.w * photo.width / (next.h * photo.height), 4 / 5)
+        assert.ok(next.w > 0 && next.h > 0 && next.x >= -1e-10 && next.y >= -1e-10 &&
+          next.x + next.w <= 1 + 1e-10 && next.y + next.h <= 1 + 1e-10)
+        if (handle === 'move') {
+          near(next.w, rect.w)
+          near(next.h, rect.h)
+        } else {
+          const x = handle.includes('e') ? 0 : handle.includes('w') ? 1 : 0.5
+          const y = handle.includes('s') ? 0 : handle.includes('n') ? 1 : 0.5
+          near(next.x + x * next.w, rect.x + x * rect.w)
+          near(next.y + y * next.h, rect.y + y * rect.h)
+        }
+      }
+    }
+  }
+})
+
+test('copies of one asset can have distinct crop locks without changing the canvas or rotation', () => {
+  const mode = { type: 'G', width: 1080, height: 1440 }
+  const photo = asset(1)
+  const original = app.newLayer(photo)
+  original.transform.rotation = 28
+  const ratios = [[3, 4], [7, 5]]
+  const slots = ratios.map(([w, h]) => app.cropLayer(mode, original, photo,
+    app.fitCropRatio(app.WHOLE, photo, w, h), [w, h]))
+  const saved = JSON.parse(JSON.stringify(slots))
+  saved.forEach((layer, i) => {
+    const rect = app.freeRect(mode, layer)
+    near(rect.w * mode.width / (rect.h * mode.height), ratios[i][0] / ratios[i][1])
+    assert.equal(layer.transform.rotation, 28)
+    assert.deepEqual(layer.free.cropRatio, ratios[i])
+  })
+  assert.deepEqual(app.resolveExportSize({ mode, slots }, app.computeLayout(mode), new Map()),
+    { width: mode.width, height: mode.height })
+  assert.equal(original.free.cropRatio, undefined)
+})
+
 test('large batches keep all photos, preserve aspect, and use the selected output size', () => {
   const mode = { type: 'G', width: 2300, height: 1400 }
   const photos = Array.from({ length: 500 }, (_, i) => asset(i))

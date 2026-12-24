@@ -17,7 +17,13 @@ export type Slot = {
   /** 照片底部阴影强度 0～1，0 为关闭 */
   shadow?: number
   /** 自由图层原始宽高比，以及从模板带过来的裁切。位移改为画布内的中心点。 */
-  free?: { aspect: number; crop?: Transform; sourceRect?: Rect }
+  free?: {
+    aspect: number
+    crop?: Transform
+    sourceRect?: Rect
+    /** 仅当前图层的裁切锁定比例，缺省为自由取景。 */
+    cropRatio?: [number, number]
+  }
 }
 
 export const FRAME_SCALE_MIN = 0.4

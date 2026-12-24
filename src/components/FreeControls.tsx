@@ -61,6 +61,7 @@ export function LayerControls({ slots }: { slots: Slot[] }) {
   const arrange = useAppStore(s => s.arrangePage)
   // 在拖动时避免为每一帧重建图层选项。
   const names = useMemo(() => new Map(assets.map(a => [a.id, a.name])), [assets])
+  const ratio = slots[index]?.free?.cropRatio
   const ids = slots.map(s => s.assetId).join('\n')
   const options = useMemo(() => ids.split('\n').map((id, i) =>
     <option key={i} value={i}>{i + 1} · {names.get(id)}</option>
@@ -69,7 +70,9 @@ export function LayerControls({ slots }: { slots: Slot[] }) {
     <div className="free-layers">
       {slots.length > 0 && <>
         <div className="field field-inline">
-          <label>{t('layers')} · {slots.length}</label>
+          <label title={ratio?.join(':')}>
+            {t('layers')} · {slots.length}{ratio && <span className="field-hint">{ratio.join(':')}</span>}
+          </label>
           <select value={index} aria-label={t('layers')} onChange={e => select(Number(e.target.value))}>
             {index < 0 && <option value={-1} disabled>{t('pickLayer')}</option>}
             {options}
