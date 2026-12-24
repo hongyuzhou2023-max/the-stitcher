@@ -3,7 +3,65 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { releaseTools } from './release-core.mjs'
 import { releaseNotes } from './release-notes.mjs'
+import { studioAccess } from './studio-access.mjs'
 import { readFileSync } from 'node:fs'
+
+// Emulate structured cloning across browser storage transactions.
+function accessFixture() {
+  let record
+  const store = callback => callback(structuredClone(record), value => { record = structuredClone(value) })
+  const access = studioAccess('owner/project', 'a'.repeat(43), store)
+  return { access, store, get record() { return record } }
+}
+test('remembering access requires the bookmark and the original browser key', async () => {
+  const db = accessFixture()
+  const token = 'test-only-credential'
+  const saved = await db.access.remember(token)
+  assert.deepEqual(await db.access.current(), saved)
+  assert.deepEqual(Object.keys(saved).sort(), ['expires', 'id'])
+  assert.equal(db.record.key.extractable, false)
+  assert.ok(!JSON.stringify(db.record).includes(token))
+  assert.ok(!Buffer.from(db.record.data).includes(token))
+  assert.equal(await db.access.retrieve(saved), token)
+  await assert.rejects(studioAccess('owner/project', 'b'.repeat(43), db.store).retrieve(saved))
+  await assert.rejects(studioAccess('owner/another', 'a'.repeat(43), db.store).retrieve(saved))
+  const other = accessFixture()
+  await other.access.remember(token)
+  db.record.key = other.record.key
+  await assert.rejects(db.access.retrieve(saved))
+})
+test('saved access expires after seven days even with repeated use', async t => {
+  const db = accessFixture()
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const saved = await db.access.remember('test')
+  now += 7 * 86400000 - 1
+  assert.equal(await db.access.retrieve(saved), 'test')
+  now++
+  assert.equal(await db.access.current(), undefined)
+  assert.equal(db.record, null)
+  assert.equal(await db.access.retrieve(saved), undefined)
+})
+test('another tab cannot accidentally publish with a replacement or clear it', async () => {
+  const { access } = accessFixture()
+  const first = await access.remember('first')
+  const second = await access.remember('second')
+  await access.forget(first)
+  assert.equal(await access.retrieve(first), undefined)
+  assert.equal(await access.retrieve(second), 'second')
+  await access.forget(second)
+  assert.equal(await access.current(), undefined)
+  assert.equal(await access.retrieve(second), undefined)
+})
+test('changing expiry or corrupting stored data invalidates the connection', async () => {
+  const db = accessFixture()
+  const saved = await db.access.remember('test')
+  db.record.expires -= 500
+  await assert.rejects(db.access.retrieve(await db.access.current()))
+  db.record.expires = saved.expires
+  new Uint8Array(db.record.data)[0] ^= 1
+  await assert.rejects(db.access.retrieve(saved))
+})
 
 const { serialise, blobId, append, publish, next } = releaseTools()
 test('release summaries describe every changed field in the correct device and language',()=>{

@@ -29,6 +29,13 @@
   ],
   "app": [
     {
+      "version": "1.5",
+      "date": "2026-12-24T08:31:37.963Z",
+      "note": "设计室可在私人设备上记住 GitHub 授权 7 天，连续发布无需重复粘贴令牌，可随时断开。",
+      "blob": "f275d9d90d6abd9de6cab94783e33305205dcde8",
+      "noteEn": "The design studio can remember GitHub access on a trusted device for up to 7 days. Publish again without pasting a token and disconnect at any time."
+    },
+    {
       "version": "1.4",
       "date": "2026-12-24T08:14:06.209Z",
       "note": "设计室根据实际改动自动撰写中英文版本说明，支持分别编辑和还原。",
