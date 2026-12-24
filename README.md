@@ -2,7 +2,7 @@
 
 纯本地胶片拼图工具：冲扫图导入、裁剪拼版、高画质导出，适合发小红书和 Instagram。图片不离开你的设备。
 
-**V1.0 · by Zhou Hongyu**
+**The Stitcher · by Zhou Hongyu**
 
 ## 使用
 
@@ -38,13 +38,21 @@
 
 线上版会读取同网站的 `ui.json` 更新界面外观。双击离线版会使用打包时的外观，拼图内容始终留在本机。
 
+## 版本记录
+
+[发布记录](releases.json) 分别登记界面设置和功能程序。版本号各自递增，每次发布或恢复都保留之前的记录。设计室可以预览并恢复历史版本。草稿只保存在本机，公开版本说明中请勿填写私人信息。
+
+界面恢复只更新外观参数。功能恢复将当时的独立程序重新发布到相同网址，保留设计室、源代码和现有界面参数。新发布记录标明恢复来源，程序内显示原来的版本号。旧程序可能不支持新参数或工程格式，请先导出重要工程。
+
 ## 开发者
 
 ```bash
 npm install
 npm run build          # 重新生成可双击的 index.html
 npm run dev            # 热更新开发
-npm test               # 自由拼图布局与预览预算检查
+npm test               # 拼图、预览预算与版本发布测试
+npm run release -- "本次功能说明"   # 生成正式程序并自动分配下一版本号
+npm run release:check  # 核对当前文件及 Git 中的历史版本
 ```
 
 默认中文界面使用随应用打包的 Stitcher Han，基于 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 制作，遵循 [SIL Open Font License 1.1](src/fonts/OFL.txt)。字库只收录界面用字，其他汉字由设备字体补足。日常构建直接使用仓库中的字库。如需补字，安装 `fonttools[woff]` 后用 `python scripts/build-han.py "NotoSansSC[wght].ttf"` 重新生成。

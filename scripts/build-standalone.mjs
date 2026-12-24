@@ -1,6 +1,8 @@
 /**
  * 打包为单个可双击打开的 index.html（IIFE，无 ES module，兼容 file://）
  */
+import { execFileSync } from 'node:child_process'
+import { releaseTools } from './release-core.mjs'
 import { embeddedHanCss } from './inline-han.mjs'
 import * as esbuild from 'esbuild'
 import fs from 'node:fs'
@@ -10,6 +12,30 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(__dirname, '..')
 const outHtml = path.join(root, 'index.html')
+const bookPath = path.join(root, 'releases.json')
+const release = releaseTools()
+const working = release.validate(JSON.parse(fs.readFileSync(bookPath, 'utf8')))
+const registering = process.argv[2] === '--release'
+const note = process.argv.slice(3).join(' ').trim()
+let previous = working
+if (registering) {
+  if (!note) throw Error('请写明本次发布内容。')
+  // Rebuilding a pending release must not consume another version number.
+  const git = (...args) => execFileSync('git', args, {cwd:root,encoding:'utf8'})
+  if (git('ls-tree','HEAD','releases.json').trim()) {
+    previous = release.validate(JSON.parse(git('show','HEAD:releases.json')))
+  } else {
+    // The first release seeds the ledger from the last deployed program.
+    const current = git('rev-parse','HEAD:index.html').trim()
+    const pos = working.app.findIndex(item => item.blob === current)
+    if (pos < 0) throw Error('请先登记现有程序版本。')
+    previous = {...working, app:working.app.slice(pos)}
+  }
+  if (await release.blobId(fs.readFileSync(path.join(root,'ui.json'),'utf8')) !== previous.ui[0].blob) {
+    throw Error('界面设置与已发布记录不同，请先同步设计室。')
+  }
+}
+const version = registering ? release.next(previous.app[0].version) : working.app[0].version
 
 const cssInjectPlugin = {
   name: 'css-inject',
@@ -64,7 +90,7 @@ if (!js) {
 }
 
 const html = `<!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-app-version="${version}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -88,5 +114,10 @@ ${js}
 `
 
 await fs.promises.writeFile(outHtml, html, 'utf8')
+if (registering) {
+  const updated = release.append(previous,'app',await release.blobId(html),note)
+  await fs.promises.writeFile(bookPath, release.serialise(updated), 'utf8')
+  console.log('登记功能版本 V' + version + ' · ' + note)
+}
 const sizeMb = (Buffer.byteLength(html, 'utf8') / (1024 * 1024)).toFixed(2)
 console.log(`已生成可双击打开的文件: ${outHtml} (${sizeMb} MB)`)

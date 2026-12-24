@@ -7,9 +7,11 @@
   "scripts": {
     "dev": "vite",
     "build": "node scripts/build-standalone.mjs",
+    "release": "node scripts/build-standalone.mjs --release",
+    "release:check": "node scripts/check-releases.mjs",
     "build:check": "tsc -b",
     "lint": "oxlint",
-    "test": "node --test scripts/test-freeform.mjs",
+    "test": "node --test scripts/test-freeform.mjs scripts/test-releases.mjs",
     "preview": "vite preview --outDir ."
   },
   "dependencies": {

@@ -1,10 +1,12 @@
 ﻿export type Locale = 'zh' | 'en'
 
+const version = globalThis.document?.documentElement.dataset.appVersion ?? 'dev'
+
 export const messages = {
   zh: {
     appTitle: '拼图圣手',
     appTitleEn: 'The Stitcher',
-    credit: '拼图圣手 The Stitcher V1.0 by Zhou Hongyu',
+    credit: '拼图圣手 The Stitcher V' + version + ' by Zhou Hongyu',
     aboutMe: 'About me',
     aboutMeTitle: '关于我 About me',
     aboutMeLine1: 'We stitch our moments.',
@@ -208,7 +210,7 @@ export const messages = {
   en: {
     appTitle: 'The Stitcher',
     appTitleEn: '拼图圣手',
-    credit: '拼图圣手 The Stitcher V1.0 by Zhou Hongyu',
+    credit: '拼图圣手 The Stitcher V' + version + ' by Zhou Hongyu',
     aboutMe: 'About me',
     aboutMeTitle: 'About me 关于我',
     aboutMeLine1: 'We stitch our moments.',
