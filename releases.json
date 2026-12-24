@@ -2,6 +2,13 @@
   "schema": 1,
   "ui": [
     {
+      "version": "1.2",
+      "date": "2026-12-24T08:22:09.981Z",
+      "note": "电脑端\n界面字号减至 14 px，文字间距减至 0 em。标题字号增至 29 px，标题字重增至 500。素材库行距减至 14 px，参数栏行距增至 13 px。操作按钮和模式按钮的上下留白分别减至 5.5 px 和 7 px。多行文字行高增至 1.6 倍。",
+      "blob": "407e5c2dd7693dc52736784a2b3bad2154ac1c2f",
+      "noteEn": "Desktop\nReduced interface font size to 14 px and letter spacing to 0 em. Increased title size to 29 px and title weight to 500. Reduced photo library row spacing to 14 px and increased settings panel row spacing to 13 px. Reduced vertical padding to 5.5 px on action buttons and 7 px on mode buttons. Increased line height to 1.6×."
+    },
+    {
       "version": "1.1",
       "date": "2026-12-24T07:54:45.484Z",
       "note": "加高操作按钮和拼图模式按钮",

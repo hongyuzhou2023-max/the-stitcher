@@ -1,17 +1,17 @@
 {
   "desktop": {
     "font": "studio",
-    "size": 15,
+    "size": 14,
     "weight": 400,
-    "tracking": 0.04,
-    "lineHeight": 1.55,
-    "title": 26,
-    "titleWeight": 400,
+    "tracking": 0,
+    "lineHeight": 1.6,
+    "title": 29,
+    "titleWeight": 500,
     "titleSpacing": 0.12,
-    "libraryGap": 16,
-    "panelGap": 12,
-    "actionPadding": 8,
-    "modePadding": 9,
+    "libraryGap": 14,
+    "panelGap": 13,
+    "actionPadding": 5.5,
+    "modePadding": 7,
     "radius": 13
   },
   "phone": {
