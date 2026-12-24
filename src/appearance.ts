@@ -3,6 +3,7 @@ import builtIn from '../ui.json'
 import { useAppStore } from './store/appStore'
 
 const fonts: Record<string, string> = {
+  studio: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
   system: '',
   sans: 'system-ui, "PingFang SC", "Microsoft YaHei", sans-serif',
   yahei: '"Microsoft YaHei", "PingFang SC", sans-serif',
@@ -29,15 +30,19 @@ function paint(settings: typeof builtIn) {
       :root {
         ${font ? '--font:' + font + ';' : ''}
         --ui-scale:${size / (desktop ? 15 : 13)};
-        --tracking:${clamp(cfg.tracking, -0.03, 0.15, 0)}em;
+        --tracking:${clamp(cfg.tracking, -0.03, 0.15, base.tracking)}em;
+        --ui-weight:${clamp(cfg.weight, 300, 700, base.weight)};
+        --ui-leading:${clamp(cfg.lineHeight, 1.2, 2, base.lineHeight)};
+        --title-weight:${clamp(cfg.titleWeight, 300, 800, base.titleWeight)};
+        --library-gap:${clamp(cfg.libraryGap, 4, 32, base.libraryGap)}px;
+        --panel-gap:${clamp(cfg.panelGap, 2, 24, base.panelGap)}px;
         --radius:${Math.round(radius * .77)}px;
         --radius-md:${radius}px; --radius-lg:${Math.round(radius * 1.7)}px;
       }
-      body, button, input, select { letter-spacing:var(--tracking); }
       .app-header .brand-block h1 { font-size:${clamp(cfg.title, 14, desktop ? 38 : 24, base.title)}px; }
       .app-header .brand-block :lang(zh) {
-        letter-spacing:${clamp(cfg.titleSpacing, 0, .45, .18)}em;
-        margin-right:-${clamp(cfg.titleSpacing, 0, .45, .18)}em;
+        letter-spacing:${clamp(cfg.titleSpacing, 0, .45, base.titleSpacing)}em;
+        margin-right:-${clamp(cfg.titleSpacing, 0, .45, base.titleSpacing)}em;
       }
     }`
   })
@@ -73,7 +78,8 @@ export function installAppearance() {
     const report = () => {
       if (scheduled) return
       scheduled = true
-      requestAnimationFrame(() => {
+      // 等待参数栏根据实际内容高度算完间距，再把预览值反馈给设计室。
+      requestAnimationFrame(() => requestAnimationFrame(() => {
         scheduled = false
         const { theme, locale } = useAppStore.getState()
         const panel = document.querySelector('.panel-right')
@@ -81,8 +87,10 @@ export function installAppearance() {
           document.documentElement.scrollWidth > innerWidth + 1 ||
           Array.from(document.querySelectorAll('.mode-switch button,.action-grid button,.header-actions button'))
             .some(b => b.clientWidth && b.scrollWidth > b.clientWidth + 2)
-        window.parent.postMessage({ type: 'stitcher-layout', locale, theme, overflow }, '*')
-      })
+        const rows = panel?.querySelector('.mode-panel')
+        const gap = rows?.clientHeight ? parseFloat(getComputedStyle(rows).rowGap) : null
+        window.parent.postMessage({ type: 'stitcher-layout', locale, theme, overflow, gap }, '*')
+      }))
     }
     useAppStore.subscribe((s, prev) => {
       if (s.theme !== prev.theme || s.locale !== prev.locale || s.mobileSheet !== prev.mobileSheet ||

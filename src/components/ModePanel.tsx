@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { useAppStore } from '../store/appStore'
+import { usePanelSpacing } from './usePanelSpacing'
 import { useT } from '../i18n/useT'
 import {
   defaultBackgroundForMode,
@@ -197,6 +198,7 @@ function ModeIcon({ kind }: { kind: TemplateKind }) {
 }
 
 export function ModePanel() {
+  const panelRef = usePanelSpacing()
   const t = useT()
   const pages = useAppStore((s) => s.pages)
   const activePageId = useAppStore((s) => s.activePageId)
@@ -306,7 +308,7 @@ export function ModePanel() {
   }
 
   return (
-    <div className="mode-panel panel-inner">
+    <div ref={panelRef} className="mode-panel panel-inner">
       <div className="action-grid">
         <button
           type="button"

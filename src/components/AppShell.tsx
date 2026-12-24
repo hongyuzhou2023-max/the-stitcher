@@ -123,7 +123,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" lang={locale}>
       <header className="app-header">
         <div className="brand-block">
           <h1 lang={locale}>{t('appTitle')}</h1>

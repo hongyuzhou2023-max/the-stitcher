@@ -89,15 +89,13 @@ export function LibraryPanel() {
       <div className={`dropzone ${dragOver ? 'dragover' : ''}`}>
         <span className="hint-desktop">{t(free ? 'freeDropHint' : 'dropHintDesktop')}</span>
         <span className="hint-mobile">{t('dropHintMobile')}</span>
-        <div style={{ marginTop: 10 }}>
-          <button
-            type="button"
-            className="btn btn-primary btn-block"
-            onClick={() => inputRef.current?.click()}
-          >
-            {t('pickImages')}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn btn-primary btn-block"
+          onClick={() => inputRef.current?.click()}
+        >
+          {t('pickImages')}
+        </button>
         <input
           ref={inputRef}
           type="file"
@@ -109,7 +107,7 @@ export function LibraryPanel() {
             e.target.value = ''
           }}
         />
-        <p className="muted" style={{ marginTop: 8 }}>
+        <p className="muted">
           {t('formatsHint')}
         </p>
       </div>
@@ -118,14 +116,13 @@ export function LibraryPanel() {
         <button
           type="button"
           className="btn btn-block"
-          style={{ marginTop: 10 }}
           onClick={fillSlotsFromLibrary}
         >
           {t(free ? 'addRemaining' : 'fillSlots')}
         </button>
       )}
 
-      <div className="thumb-grid" style={{ marginTop: 12 }}>
+      <div className="thumb-grid">
         {assets.map((asset, index) => (
           <div
             key={asset.id}
@@ -171,7 +168,7 @@ export function LibraryPanel() {
         ))}
       </div>
       {!assets.length && (
-        <p className="muted" style={{ marginTop: 12 }}>
+        <p className="muted">
           {t('noImages')}
         </p>
       )}

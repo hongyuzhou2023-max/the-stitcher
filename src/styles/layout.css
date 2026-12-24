@@ -30,7 +30,7 @@
 .app-header h1 {
   margin: 0;
   font-size: 23px;
-  font-weight: 800;
+  font-weight: var(--title-weight, 400);
   letter-spacing: 0.02em;
   white-space: nowrap;
   line-height: 1.2;
@@ -43,8 +43,8 @@
 
 .brand-sub {
   font-size: 12px;
-  font-weight: 600;
-  color: var(--text-faint);
+  font-weight: var(--ui-weight, 400);
+  color: var(--text-muted);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -227,7 +227,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 0 10px 3px 16px;
-    font-weight: 600;
+    font-weight: max(500, var(--ui-weight, 400));
     border-bottom: 1px solid var(--divider);
   }
 

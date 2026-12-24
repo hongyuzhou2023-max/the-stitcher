@@ -127,7 +127,9 @@ body,
   color: var(--text);
   font-family: var(--font);
   font-size: 13px;
-  line-height: 1.5;
+  font-weight: var(--ui-weight, 400);
+  line-height: var(--ui-leading, 1.55);
+  letter-spacing: var(--tracking, 0.04em);
   font-feature-settings: "tnum" 1;
   -webkit-tap-highlight-color: transparent;
   transition: background var(--dur) var(--ease-rheo), color var(--dur) var(--ease-rheo);
@@ -162,6 +164,7 @@ button,
 input,
 select {
   font: inherit;
+  letter-spacing: var(--tracking, 0.04em);
   color: inherit;
 }
 
