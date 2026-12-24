@@ -29,6 +29,13 @@
   ],
   "app": [
     {
+      "version": "1.6",
+      "date": "2026-12-24T15:32:14.704Z",
+      "note": "修复手机浏览器中只有一页拼图时，顶部缩略图和选中边框右侧被截断的问题。",
+      "blob": "dded0f162ae28c700cfd3b68edbc5a520f4c2617",
+      "noteEn": "Fixed a clipped thumbnail and selection border in the top bar when a mobile project has just one page."
+    },
+    {
       "version": "1.5",
       "date": "2026-12-24T08:31:37.963Z",
       "note": "设计室可在私人设备上记住 GitHub 授权 7 天，连续发布无需重复粘贴令牌，可随时断开。",

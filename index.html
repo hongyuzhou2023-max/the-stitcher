@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-app-version="1.5">
+<html lang="zh-CN" data-app-version="1.6">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -614,7 +614,9 @@ img {
 .page-tab {
   display: grid;
   place-items: center;
-  flex: 0 0 58px;
+  /* \u663E\u5F0F\u5BBD\u5EA6\u8BA9 WebKit \u6309\u6574\u4E2A\u6309\u94AE\u8BA1\u7B97\u7F29\u7565\u56FE\u680F\u5BBD\u5EA6\uFF0C\u907F\u514D\u53EA\u8BA1\u5165\u5185\u90E8\u753B\u5E03\u3002 */
+  flex: none;
+  width: 58px;
   height: 56px;
   padding: 0;
   border-radius: var(--radius);
@@ -2536,7 +2538,7 @@ img {
   .app-header .page-tabs { gap: 6px; }
   .page-strip { gap: 4px; scrollbar-width: none; }
   .page-tools { padding-left: 5px; }
-  .page-tab { flex-basis: 52px; height: 52px; }
+  .page-tab { width: 52px; height: 52px; }
   .page-tab canvas { scale: 0.88; }
   .page-rename-input { min-height: 44px; font-size: calc(16px * var(--ui-scale, 1)); }
   .free-handle { width: 44px; height: 44px; }

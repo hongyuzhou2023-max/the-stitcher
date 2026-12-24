@@ -132,7 +132,9 @@
 .page-tab {
   display: grid;
   place-items: center;
-  flex: 0 0 58px;
+  /* 显式宽度让 WebKit 按整个按钮计算缩略图栏宽度，避免只计入内部画布。 */
+  flex: none;
+  width: 58px;
   height: 56px;
   padding: 0;
   border-radius: var(--radius);

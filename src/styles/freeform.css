@@ -176,7 +176,7 @@
   .app-header .page-tabs { gap: 6px; }
   .page-strip { gap: 4px; scrollbar-width: none; }
   .page-tools { padding-left: 5px; }
-  .page-tab { flex-basis: 52px; height: 52px; }
+  .page-tab { width: 52px; height: 52px; }
   .page-tab canvas { scale: 0.88; }
   .page-rename-input { min-height: 44px; font-size: 16px; }
   .free-handle { width: 44px; height: 44px; }
