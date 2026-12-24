@@ -18,7 +18,7 @@ if sha256(source.read_bytes()).hexdigest() != 'a3041811a78c361b1de50f953c805e024
 out = Path('src/fonts/stitcher-han.woff2')
 chars = set()
 for path in ['src/i18n/messages.ts', 'src/components/Onboarding.tsx', 'scripts/build-studio.mjs',
-             '.local-studio/editor.html', '.local-studio/editor.js']:
+             'scripts/release-notes.mjs', '.local-studio/editor.html', '.local-studio/editor.js']:
     if Path(path).exists():
         chars.update(ord(c) for c in re.findall(r'[\u3400-\u9fff]', Path(path).read_text(encoding='utf-8')))
 # Keep the studio character set available in a public checkout without private source files.

@@ -23,7 +23,8 @@ export function releaseTools() {
       const seen = new Set()
       for (const item of list) {
         if (!id.test(item.blob) || !/^\d+\.\d+$/.test(item.version) || seen.has(item.version) ||
-            !Number.isFinite(Date.parse(item.date)) || typeof item.note !== 'string') {
+            !Number.isFinite(Date.parse(item.date)) || typeof item.note !== 'string' ||
+            (item.noteEn !== undefined && typeof item.noteEn !== 'string')) {
           throw Error('版本记录不完整。')
         }
         seen.add(item.version)
@@ -31,15 +32,16 @@ export function releaseTools() {
     }
     return book
   }
-  function append(book, kind, blob, note, from) {
+  function append(book, kind, blob, note, {from, noteEn} = {}) {
     const version = next(book[kind][0].version)
     if (blob === book[kind][0].blob) throw Error('该版本与当前内容相同。')
     const entry = {version, date:new Date().toISOString(), note, blob}
+    if (noteEn) entry.noteEn = noteEn
     if (from) entry.from = from.version
     return validate({...book, [kind]: [entry, ...book[kind]]})
   }
   // Use the latest tree as the base and move main only after both files are ready.
-  async function publish(call, book, {kind, source, text, note}) {
+  async function publish(call, book, {kind, source, text, note, noteEn}) {
     validate(book)
     if (!['app','ui'].includes(kind)) throw Error('未知发布类型。')
     const isApp = kind === 'app'
@@ -47,7 +49,7 @@ export function releaseTools() {
     if ((isApp || source) && !from) throw Error('没有找到要恢复的版本。')
     if (!isApp && !text) throw Error('缺少界面设置。')
     const blob = isApp ? from.blob : await blobId(text)
-    const updated = append(book,kind,blob,note,from)
+    const updated = append(book,kind,blob,note,{from,noteEn})
     const version = updated[kind][0].version
     const [head] = await call('/commits?sha=main&per_page=1')
     const base = head.commit.tree.sha
@@ -68,8 +70,9 @@ export function releaseTools() {
         result.tree.find(row => row.path === 'releases.json')?.sha !== await blobId(manifest)) {
       throw Error('文件核对失败，已停止发布。')
     }
+    const subject = (isApp?'App':'UI')+' V'+version+(from?' · Restore V'+from.version:'')
     const commit = await call('/git/commits', 'POST', {
-      message:(isApp?'App':'UI')+' V'+version+' · '+note, tree:result.sha, parents:[head.sha],
+      message:[subject,note,noteEn].filter(Boolean).join('\n\n'), tree:result.sha, parents:[head.sha],
     })
     await call('/git/refs/heads/main','PATCH',{sha:commit.sha, force:false})
     return {book:updated, commit:commit.sha}

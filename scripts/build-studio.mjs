@@ -1,6 +1,7 @@
 // The developer UI is shipped as a sealed, self-contained document.
 // Never include GitHub credentials in the source, the link or the build.
 import { releaseTools } from './release-core.mjs'
+import { releaseNotes } from './release-notes.mjs'
 import { embeddedHanCss } from './inline-han.mjs'
 import { randomBytes, webcrypto } from 'node:crypto'
 import fs from 'node:fs/promises'
@@ -31,6 +32,7 @@ const template = await read('.local-studio/editor.html')
 const defaultTheme = await read('.local-studio/default.json')
 const js = (await read('.local-studio/editor.js')).replace('__FACTORY__',()=>JSON.stringify(JSON.parse(defaultTheme)))
   .replace('__RELEASE_TOOLS__',()=>releaseTools.toString())
+  .replace('__RELEASE_NOTES__',()=>releaseNotes.toString())
 
 const editor = template.replace('__EDITOR_JS__',()=>js)
 const iv = randomBytes(12)

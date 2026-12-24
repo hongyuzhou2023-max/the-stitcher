@@ -22,6 +22,13 @@
   ],
   "app": [
     {
+      "version": "1.4",
+      "date": "2026-12-24T08:14:06.209Z",
+      "note": "设计室根据实际改动自动撰写中英文版本说明，支持分别编辑和还原。",
+      "blob": "ebce87d71b6521ddf41229dfa33cabe13879ba5c",
+      "noteEn": "The design studio now writes release notes in Chinese and English from your changes. Edit or reset each language separately."
+    },
+    {
       "version": "1.3",
       "date": "2026-12-24T08:03:40.620Z",
       "note": "校正导出格式与尺寸按钮的中英文文字居中",

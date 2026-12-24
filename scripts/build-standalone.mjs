@@ -2,6 +2,7 @@
  * 打包为单个可双击打开的 index.html（IIFE，无 ES module，兼容 file://）
  */
 import { execFileSync } from 'node:child_process'
+import { parseArgs } from 'node:util'
 import { releaseTools } from './release-core.mjs'
 import { embeddedHanCss } from './inline-han.mjs'
 import * as esbuild from 'esbuild'
@@ -16,10 +17,13 @@ const bookPath = path.join(root, 'releases.json')
 const release = releaseTools()
 const working = release.validate(JSON.parse(fs.readFileSync(bookPath, 'utf8')))
 const registering = process.argv[2] === '--release'
-const releaseArgs = process.argv.slice(3)
-const uiFlag = releaseArgs.indexOf('--ui-note')
-const note = releaseArgs.slice(0, uiFlag < 0 ? undefined : uiFlag).join(' ').trim()
-const uiNote = uiFlag < 0 ? '' : releaseArgs.slice(uiFlag + 1).join(' ').trim()
+const { values, positionals } = parseArgs({
+  args: registering ? process.argv.slice(3) : [],
+  allowPositionals: true,
+  options: {'note-en': {type:'string'}, 'ui-note': {type:'string'}, 'ui-note-en': {type:'string'}},
+})
+const note = positionals.join(' ').trim()
+const uiNote = values['ui-note']?.trim()
 let previous = working
 if (registering) {
   if (!note) throw Error('请写明本次发布内容。')
@@ -39,7 +43,7 @@ if (registering) {
     if (!uiNote || git('rev-parse','HEAD:ui.json').trim() !== previous.ui[0].blob) {
       throw Error('界面设置与已发布记录不同，请先同步设计室。')
     }
-    previous = release.append(previous, 'ui', uiBlob, uiNote)
+    previous = release.append(previous, 'ui', uiBlob, uiNote, {noteEn:values['ui-note-en']?.trim()})
     console.log('登记界面版本 V' + previous.ui[0].version + ' · ' + uiNote)
   }
 }
@@ -123,7 +127,7 @@ ${js}
 
 await fs.promises.writeFile(outHtml, html, 'utf8')
 if (registering) {
-  const updated = release.append(previous,'app',await release.blobId(html),note)
+  const updated = release.append(previous,'app',await release.blobId(html),note,{noteEn:values['note-en']?.trim()})
   await fs.promises.writeFile(bookPath, release.serialise(updated), 'utf8')
   console.log('登记功能版本 V' + version + ' · ' + note)
 }
