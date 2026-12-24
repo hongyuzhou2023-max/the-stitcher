@@ -7,13 +7,26 @@ const { outputFiles } = await build({
   stdin: {
     resolveDir: process.cwd(),
     contents: [
-      './src/types', './src/core/layouts', './src/core/freeform',
+      './src/types', './src/core/layouts', './src/core/freeform', './src/components/panelFit',
       './src/core/exportSize', './src/image/preview', './src/core/crop', './src/core/renderCollage',
     ].map(path => 'export * from "' + path + '"').join('\n'),
   },
   bundle: true, write: false, format: 'esm',
 })
 const app = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))
+test('button padding and row gaps fit together, including different heights and half-pixel settings', () => {
+  for (const [action, mode] of [[8,9],[16,16],[2,15.5],[12.5,3.5]]) {
+    const rows = [{lines:2, padding:action}, {lines:1, padding:mode}]
+    for (const room of [12, 18, 25, 41.5, 66, 91, 140]) {
+      const {limit, gap} = app.panelFit(room,14,rows)
+      const used = 4*Math.min(action,limit) + 2*Math.min(mode,limit)
+      assert.ok(used+14*gap <= room)
+      assert.ok(limit >= 2 && gap >= 0)
+      if (4*action+2*mode+14 <= room) assert.equal(limit,16)
+    }
+  }
+})
+
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, a + ' ≠ ' + b)
 const asset = id => ({ id: String(id), width: 6000, height: 4000, thumb: { width: 72, height: 48 } })
 

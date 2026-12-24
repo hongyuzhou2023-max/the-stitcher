@@ -79,8 +79,9 @@
 .action-grid .btn-action {
   flex-direction: column;
   gap: 3px;
-  min-height: 40px;
-  padding: 5px 2px 4px;
+  min-height: 0;
+  padding-inline: 2px;
+  padding-block: min(var(--action-pad, 8px), var(--fit-pad, 16px));
   font-size: 10.5px;
   line-height: 1.1;
   font-weight: var(--ui-weight, 400);
@@ -1302,7 +1303,8 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 6px 2px 5px;
+  padding-inline: 2px;
+  padding-block: min(var(--mode-pad, 9px), var(--fit-pad, 16px));
   border-radius: var(--radius);
   border: none;
   background: var(--bg-elevated);
@@ -1745,8 +1747,7 @@
   }
 
   .action-grid .btn-action {
-    min-height: 40px;
-    padding: 5px 3px 4px;
+    padding-inline: 3px;
     font-size: 12px;
   }
 
@@ -1818,7 +1819,7 @@
 
   .mode-switch button {
     font-size: 11px;
-    padding: 7px 3px 6px;
+    padding-inline: 3px;
   }
 
   .mode-switch-5 button {

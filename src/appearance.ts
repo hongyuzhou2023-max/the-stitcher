@@ -36,6 +36,8 @@ function paint(settings: typeof builtIn) {
         --title-weight:${clamp(cfg.titleWeight, 300, 800, base.titleWeight)};
         --library-gap:${clamp(cfg.libraryGap, 4, 32, base.libraryGap)}px;
         --panel-gap:${clamp(cfg.panelGap, 2, 24, base.panelGap)}px;
+        --action-pad:${clamp(cfg.actionPadding, 2, 16, base.actionPadding)}px;
+        --mode-pad:${clamp(cfg.modePadding, 2, 16, base.modePadding)}px;
         --radius:${Math.round(radius * .77)}px;
         --radius-md:${radius}px; --radius-lg:${Math.round(radius * 1.7)}px;
       }
@@ -87,9 +89,13 @@ export function installAppearance() {
           document.documentElement.scrollWidth > innerWidth + 1 ||
           Array.from(document.querySelectorAll('.mode-switch button,.action-grid button,.header-actions button'))
             .some(b => b.clientWidth && b.scrollWidth > b.clientWidth + 2)
-        const rows = panel?.querySelector('.mode-panel')
+        const rows = document.querySelector(innerWidth >= 1024 ? '.panel-right .mode-panel' : '.mobile-sheet .mode-panel')
         const gap = rows?.clientHeight ? parseFloat(getComputedStyle(rows).rowGap) : null
-        window.parent.postMessage({ type: 'stitcher-layout', locale, theme, overflow, gap }, '*')
+        const height = (selector: string) => rows?.querySelector<HTMLElement>(selector)?.offsetHeight
+        window.parent.postMessage({
+          type: 'stitcher-layout', locale, theme, overflow, gap,
+          actionHeight: height('.btn-action'), modeHeight: height('.mode-switch button'),
+        }, '*')
       }))
     }
     useAppStore.subscribe((s, prev) => {

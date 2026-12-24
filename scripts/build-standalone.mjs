@@ -16,7 +16,10 @@ const bookPath = path.join(root, 'releases.json')
 const release = releaseTools()
 const working = release.validate(JSON.parse(fs.readFileSync(bookPath, 'utf8')))
 const registering = process.argv[2] === '--release'
-const note = process.argv.slice(3).join(' ').trim()
+const releaseArgs = process.argv.slice(3)
+const uiFlag = releaseArgs.indexOf('--ui-note')
+const note = releaseArgs.slice(0, uiFlag < 0 ? undefined : uiFlag).join(' ').trim()
+const uiNote = uiFlag < 0 ? '' : releaseArgs.slice(uiFlag + 1).join(' ').trim()
 let previous = working
 if (registering) {
   if (!note) throw Error('请写明本次发布内容。')
@@ -31,8 +34,13 @@ if (registering) {
     if (pos < 0) throw Error('请先登记现有程序版本。')
     previous = {...working, app:working.app.slice(pos)}
   }
-  if (await release.blobId(fs.readFileSync(path.join(root,'ui.json'),'utf8')) !== previous.ui[0].blob) {
-    throw Error('界面设置与已发布记录不同，请先同步设计室。')
+  const uiBlob = await release.blobId(fs.readFileSync(path.join(root,'ui.json'),'utf8'))
+  if (uiBlob !== previous.ui[0].blob) {
+    if (!uiNote || git('rev-parse','HEAD:ui.json').trim() !== previous.ui[0].blob) {
+      throw Error('界面设置与已发布记录不同，请先同步设计室。')
+    }
+    previous = release.append(previous, 'ui', uiBlob, uiNote)
+    console.log('登记界面版本 V' + previous.ui[0].version + ' · ' + uiNote)
   }
 }
 const version = registering ? release.next(previous.app[0].version) : working.app[0].version

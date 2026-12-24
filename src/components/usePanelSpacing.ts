@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
+import { panelFit } from './panelFit'
 
-// 保留每项的自然高度。桌面可用高度不足时，只收紧行间空白，手机抽屉使用设定值。
+// 桌面优先收紧行距，再按可用高度限制按钮留白。手机抽屉始终使用设定值。
 export function usePanelSpacing() {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -13,18 +14,34 @@ export function usePanelSpacing() {
       const css = getComputedStyle(panel)
       let spare = panel.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom)
       let count = 0
+      const buttons = []
       for (const row of rows) {
         const height = row.getBoundingClientRect().height
         if (!height) continue
         spare -= height
         count++
+        // 还原按钮不含内边距的自然高度，避免上一次的上限影响下次测量。
+        if (row.matches('.action-grid, .mode-switch') && row.firstElementChild) {
+          const lines = getComputedStyle(row).gridTemplateRows.split(' ').length
+          const pad = parseFloat(getComputedStyle(row.firstElementChild).paddingTop)
+          spare += lines * 2 * pad
+          const key = row.matches('.action-grid') ? '--action-pad' : '--mode-pad'
+          buttons.push({ lines, padding: parseFloat(css.getPropertyValue(key)) || pad })
+        }
       }
-      const gap = Math.max(0, Math.floor(spare / Math.max(1, count - 1)))
+      const { limit, gap } = panelFit(spare, count - 1, buttons)
+      panel.style.setProperty('--fit-pad', limit + 'px')
       panel.style.setProperty('--fit-gap', gap + 'px')
     }
 
     // 桌面端组容器使用 display:contents，实际排列的是组内每一行。
-    const sizes = new ResizeObserver(measure)
+    let scheduled = 0
+    const sizes = new ResizeObserver(() => {
+      if (!scheduled) scheduled = requestAnimationFrame(() => {
+        scheduled = 0
+        measure()
+      })
+    })
     const observeRows = () => {
       rows = Array.from(panel.children).flatMap(child =>
         child.matches(groups) ? Array.from(child.children) : [child])
@@ -42,6 +59,7 @@ export function usePanelSpacing() {
     return () => {
       sizes.disconnect()
       changes.disconnect()
+      cancelAnimationFrame(scheduled)
     }
   }, [])
   return ref
