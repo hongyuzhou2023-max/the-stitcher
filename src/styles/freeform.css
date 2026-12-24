@@ -113,7 +113,14 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.mode-panel .seg.format-row button { padding: 0 1px; min-width: 0; }
+.mode-panel .seg.format-row button {
+  min-width: 0;
+  padding: 0 1px;
+  text-align: center;
+  /* 单行导出选项按字形居中，不继承多行正文的行距。 */
+  line-height: 1.2;
+}
+.mode-panel .seg.format-row button:lang(en) { line-height: 1.1; }
 .mode-panel input[type=range] { margin: 0; }
 .mode-panel .field label { color: var(--text-muted); }
 .section-title { color: var(--text); }
